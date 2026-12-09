@@ -68,6 +68,72 @@ function doGet() {
     return json_({ error: 'Timetable validation failed', version: null, masjids: [] });
   }
 }
+// Authenticated server-to-server admin API. The public doGet contract stays unchanged.
+// Configure ADMIN_API_TOKEN in Script Properties and SHEETS_ADMIN_TOKEN on the app server.
+function doPost(e) {
+  try {
+    const input=JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    const configured=PropertiesService.getScriptProperties().getProperty('ADMIN_API_TOKEN');
+    if(!configured || !input.token || !constantTimeEqual_(String(input.token),configured)) return json_({ok:false,error:'Unauthorized'});
+    if(input.action==='read') return json_({ok:true,...readAdminData_()});
+    if(input.action==='save') return json_(saveAdminRecord_(input));
+    if(input.action==='publish') return json_(publishAdminData_());
+    return json_({ok:false,error:'Unknown admin action'});
+  } catch(err) { return json_({ok:false,error:String(err && err.message || 'Admin request failed')}); }
+}
+function constantTimeEqual_(a,b) { if(a.length!==b.length)return false;let diff=0;for(let i=0;i<a.length;i++)diff|=a.charCodeAt(i)^b.charCodeAt(i);return diff===0; }
+function readAdminData_() {
+  const id=PropertiesService.getScriptProperties().getProperty('SPREADSHEET_ID');
+  if(!id)throw new Error('Missing spreadsheet configuration.');
+  const ss=SpreadsheetApp.openById(id);
+  return { masjids:rawTable_(ss.getSheetByName(TABS.masjids)), timings:rawTable_(ss.getSheetByName(TABS.timings)), history:rawTable_(ss.getSheetByName(TABS.history)), dataset:buildDataset_() };
+}
+function rawTable_(sheet) { if(!sheet)throw new Error('Missing sheet tab.');const v=sheet.getDataRange().getDisplayValues();return {headers:v[0]||[],rows:v.slice(1).filter(r=>r.some(x=>x!==''))}; }
+function saveAdminRecord_(input) {
+  const lock=LockService.getDocumentLock();if(!lock.tryLock(10000))throw new Error('Sheet is busy. Retry the save.');
+  try {
+    const id=PropertiesService.getScriptProperties().getProperty('SPREADSHEET_ID'),ss=SpreadsheetApp.openById(id);
+    const ms=ss.getSheetByName(TABS.masjids),ts=ss.getSheetByName(TABS.timings),history=ss.getSheetByName(TABS.history);
+    const mh=REQUIRED.Masjids,th=REQUIRED['Prayer Timings'],m=input.masjid,t=input.timing;
+    if(!m||!t||!m.id||String(m.id)!==String(t.masjid_id))throw new Error('Masjid ID and matching timing row are required.');
+    const mRows=ms.getDataRange().getDisplayValues(),tRows=ts.getDataRange().getDisplayValues();
+    const mi=mRows.findIndex((r,i)=>i>0&&r[0]===String(m.id)),ti=tRows.findIndex((r,i)=>i>0&&r[0]===String(m.id));
+    const existing=mi>0?mRows[mi]:null;
+    if(input.expectedMasjid!==null && input.expectedMasjid!==undefined && (!existing || JSON.stringify(existing)!==JSON.stringify(input.expectedMasjid)))throw new Error('STALE_EDIT: Masjid details changed in Sheets after you opened this record. Reload before saving.');
+    if(input.expectedTiming!==null && input.expectedTiming!==undefined && (ti<1 || JSON.stringify(tRows[ti])!==JSON.stringify(input.expectedTiming)))throw new Error('STALE_EDIT: Prayer timings changed in Sheets after you opened this record. Reload before saving.');
+    if(input.expectedUpdatedAt!==null && input.expectedUpdatedAt!==undefined && (ti>0?tRows[ti][27]:'')!==String(input.expectedUpdatedAt))throw new Error('STALE_EDIT: This record changed in Sheets after you opened it. Reload before saving.');
+    if(mi===0)throw new Error('Invalid Masjid row.');
+    if(mi<0 && mRows.slice(1).some(r=>r[0]===String(m.id)))throw new Error('Duplicate Masjid ID.');
+    const now=new Date(),editor=String(input.editor||'Admin');
+    const mvals=mh.map(k=>m[k]===null||m[k]===undefined?'':String(m[k]));
+    const tvals=th.map(k=>t[k]===null||t[k]===undefined?'':String(t[k]));
+    if(existing){
+      const verified=VERIFIED_MASJID_FIELDS.filter(k=>String(existing[mh.indexOf(k)]||'')!==String(m[k]||''));
+      const timingVerified=VERIFIED_TIMING_FIELDS.some(k=>String(tRows[ti] ? tRows[ti][th.indexOf(k)]||'' : '')!==String(t[k]||''));
+      const mrow=mi+1;
+      if(verified.length||timingVerified) mvals[10]=Utilities.formatDate(now,'Asia/Kolkata','yyyy-MM-dd');
+      ms.getRange(mrow,1,1,mh.length).setValues([mvals]);
+      if(ti>0){
+        const prior=tRows[ti];
+        for(let c=1;c<th.length;c++)if(VERIFIED_TIMING_FIELDS.includes(th[c])&&String(prior[c]||'')!==String(tvals[c]||'')){
+          const field=th[c],prayer=PRAYERS.find(p=>field.startsWith(p+'_'))||'';
+          history.appendRow([m.id,prayer,field,prior[c]||'',tvals[c]||'',now,editor,'Admin panel edit']);
+        }
+        if(timingVerified){tvals[27]=now.toISOString();tvals[28]=editor;}
+        ts.getRange(ti+1,1,1,th.length).setValues([tvals]);
+      } else ts.appendRow(tvals);
+      if(verified.length||timingVerified)history.appendRow([m.id,'','verification',existing[10]||'',Utilities.formatDate(now,'Asia/Kolkata','yyyy-MM-dd'),now,editor,'Admin panel save']);
+    } else {
+      ms.appendRow(mvals);tvals[27]=now.toISOString();tvals[28]=editor;ts.appendRow(tvals);
+    }
+    const settings=ss.getSheetByName(TABS.settings),sv=settings.getDataRange().getDisplayValues();
+    const vi=sv.findIndex(r=>r[0]==='data_version'),pi=sv.findIndex(r=>r[0]==='last_published_at');
+    if(vi>0)settings.getRange(vi+1,2).setValue(Number(sv[vi][1]||0)+1);if(pi>0)settings.getRange(pi+1,2).setValue(now.toISOString());
+    const settingsRows=settings.getDataRange().getDisplayValues(),versionRow=settingsRows.find(r=>r[0]==='data_version'),publishedRow=settingsRows.find(r=>r[0]==='last_published_at');
+    return {ok:true,saved:true,version:versionRow?versionRow[1]:'',publishedAt:publishedRow?publishedRow[1]:''};
+  } finally {lock.releaseLock();}
+}
+function publishAdminData_() { const feed=buildDataset_();const body=JSON.stringify(feed);PropertiesService.getScriptProperties().setProperty('LAST_VALID_DATASET',body);return {ok:true,version:feed.version,publishedAt:feed.publishedAt,dataset:feed}; }
 function safePublisherErrorCategory_(stage,err) {
   if(stage==='buildDataset_')return classifyPublisherFailure_(err);
   if(stage==='JSON.stringify')return 'SERIALIZATION_ERROR';

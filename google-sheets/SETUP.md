@@ -51,6 +51,19 @@ After setup, the phone editing procedure is: open the Google Sheets mobile app �
 5. Add that URL to Vercel as the server-side environment variable `SHEETS_JSON_URL` (never `NEXT_PUBLIC_*`). Add `COIMBATORE_LATITUDE` / `COIMBATORE_LONGITUDE` only if adjusting the fixed forecast service-area coordinate. Redeploy once to configure the endpoint; later timetable edits do not need deployment.
 6. Open the `/exec` URL and confirm JSON includes `version`, `publishedAt`, `timezone`, and exactly the active masjids with six prayer records each. For an Apps Script code update, save the source, run `installTimingTrigger` and verify one trigger, then choose **Deploy → Manage deployments → Edit** on the existing web app deployment and select **New version**. Confirm `/exec` returns the new version. Test using a copied spreadsheet or a planned real noticeboard verification; do not make an unverified production timetable edit just to test the trigger.
 
+## Configure the SaffReady web admin
+
+The admin panel adds a token-gated `doPost` handler while retaining the public, read-only `doGet` JSON contract. The Apps Script deployment must be updated to a new version after adding this handler. The spreadsheet remains private; `doPost` exposes raw sheet rows only when the request includes the server-only token.
+
+1. In the bound Apps Script project, open **Project Settings → Script Properties** and add `ADMIN_API_TOKEN` with a randomly generated secret (at least 32 random bytes). Keep the existing `VERIFICATION_ADMIN_EMAIL` property for the spreadsheet's unchanged-timetable menu action.
+2. Update the existing Web app deployment to the new script version. Its public `doGet` output remains read-only. The admin handler checks `ADMIN_API_TOKEN` for every read, save, and publish request.
+3. Configure these server-side environment variables in the Next.js host (see `.env.example`): `SHEETS_JSON_URL`, `SHEETS_ADMIN_TOKEN` (exact same value as the Apps Script property), `ADMIN_PASSWORD`, and `ADMIN_SESSION_SECRET` (at least 32 characters). Do not use `NEXT_PUBLIC_` names. Keep the app on HTTPS in production.
+4. Deploy the Next.js application. Visit `/admin`, sign in with `ADMIN_PASSWORD`, and verify the directory loads. Test writes only against a copied spreadsheet and a copied Apps Script deployment before enabling production editing.
+
+The admin login uses a 12-hour signed, HTTP-only, SameSite=Strict cookie. Protected read, write and publish API requests check the signature and expiry. Sheet reads, writes and publish verification run only on the server. The Apps Script `doPost` uses a constant-time token comparison and a document lock. The app validates before writes, compares the opened rows with current Sheet values to reject stale edits, appends schedule changes to `Timing History`, preserves the observation-date policy, publishes through the existing dataset validator, then confirms that public `doGet` returns the saved version. If the write succeeds but publication fails, the admin reports those states separately and offers a publish retry.
+
+Admin writes made by Apps Script do not invoke the spreadsheet's edit trigger; the private write handler therefore applies the same schedule history, timestamp, and observation updates explicitly. Metadata-only fixed-status edits publish a version but do not create physical timing history or refresh observation dates. The admin never edits or deletes existing history rows.
+
 The publisher validates every active row before updating its last-valid snapshot. Missing or malformed times, invalid coordinates, duplicate IDs, and missing timing rows reject the entire new dataset. A blank required cell never silently removes a time or masjid. If validation fails after at least one valid publication, the endpoint returns the last valid snapshot. Timing History is append-only for normal sheet users and is never included in the JSON response.
 
 ## Manual owner work still needed

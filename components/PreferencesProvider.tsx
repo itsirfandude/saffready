@@ -5,7 +5,7 @@ import { masjids as bundledMasjids } from "@/src/lib/data";
 import { validateMasjids } from "@/src/lib/validation";
 import { readTimetableCache, TIMETABLE_CACHE_KEY } from "@/src/lib/timetable-cache";
 import type { Masjid } from "@/src/types/masjid";
-import { isDarkTheme, THEME_COLORS, type Theme } from "@/src/lib/theme";
+import { isDarkTheme, isTheme, THEME_COLORS, type Theme } from "@/src/lib/theme";
 
 export type { Theme } from "@/src/lib/theme";
 type Language = "ta" | "en";
@@ -43,7 +43,8 @@ export function PreferencesProvider({ children }: { children: React.ReactNode })
 
   useEffect(() => {
     const system = "night-blue";
-    setTheme((localStorage.getItem("masjid-theme") as Theme) || system);
+    const savedTheme = localStorage.getItem("masjid-theme");
+    setTheme(isTheme(savedTheme) ? savedTheme : system);
     setTimeFormat((localStorage.getItem("masjid-time-format") as TimeFormat) || "12h");
     setLanguage(localStorage.getItem("saffready-language") === "en" ? "en" : "ta");
     setPreferencesLoaded(true);

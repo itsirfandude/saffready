@@ -3,7 +3,7 @@ import localFont from "next/font/local";
 import Script from "next/script";
 import "./globals.css";
 import { PreferencesProvider } from "@/components/PreferencesProvider";
-import { THEME_COLORS } from "@/src/lib/theme";
+import { THEME_COLORS, THEME_OPTIONS } from "@/src/lib/theme";
 
 const inter = localFont({
   src: "../public/fonts/inter-latin.woff2",
@@ -36,6 +36,6 @@ export const metadata: Metadata = { title: "SaffReady · Find your next Jamaat."
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#050505" };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const themeScript = `(() => { try { const saved = localStorage.getItem('masjid-theme'); const language = localStorage.getItem('saffready-language'); const system = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'classic'; const theme = saved || system; document.documentElement.dataset.theme = theme; document.documentElement.lang = language || 'ta'; const colors = ${JSON.stringify(THEME_COLORS)}; let colorMeta = document.querySelector('meta[name="theme-color"]'); if (!colorMeta) { colorMeta = document.createElement('meta'); colorMeta.setAttribute('name', 'theme-color'); document.head.appendChild(colorMeta); } colorMeta.setAttribute('content', colors[theme] || colors.classic); const dark = ['dark', 'night-blue', 'emerald', 'contrast'].includes(theme); let statusMeta = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]'); if (!statusMeta) { statusMeta = document.createElement('meta'); statusMeta.setAttribute('name', 'apple-mobile-web-app-status-bar-style'); document.head.appendChild(statusMeta); } statusMeta.setAttribute('content', dark ? 'black-translucent' : 'default'); } catch (_) {} })()`;
+  const themeScript = `(() => { try { const saved = localStorage.getItem('masjid-theme'); const language = localStorage.getItem('saffready-language'); const validThemes = ${JSON.stringify(THEME_OPTIONS.map(([theme]) => theme))}; const theme = validThemes.includes(saved) ? saved : 'night-blue'; document.documentElement.dataset.theme = theme; document.documentElement.lang = language || 'ta'; const colors = ${JSON.stringify(THEME_COLORS)}; const color = colors[theme] || colors.classic; let colorMeta = document.querySelector('meta[name="theme-color"]'); if (!colorMeta) { colorMeta = document.createElement('meta'); colorMeta.setAttribute('name', 'theme-color'); document.head.appendChild(colorMeta); } colorMeta.setAttribute('content', color); const dark = ['dark', 'night-blue', 'emerald', 'contrast'].includes(theme); let statusMeta = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]'); if (!statusMeta) { statusMeta = document.createElement('meta'); statusMeta.setAttribute('name', 'apple-mobile-web-app-status-bar-style'); document.head.appendChild(statusMeta); } statusMeta.setAttribute('content', dark ? 'black-translucent' : 'default'); } catch (_) {} })()`;
   return <html lang="ta" suppressHydrationWarning><head><Script id="theme-initialization" strategy="beforeInteractive">{themeScript}</Script></head><body className={`${inter.variable} ${notoSansTamil.variable} ${amiri.variable}`}><PreferencesProvider>{children}</PreferencesProvider></body></html>;
 }
