@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { runInNewContext } from "node:vm";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { getInstallPlatform, INSTALL_DISMISSED_KEY, InstallPromptController, type InstallState } from "@/src/lib/install-prompt";
+import { getInstallPlatform, INSTALL_DISMISSED_KEY, INSTALL_PROMPT_BOOTSTRAP, InstallPromptController, type InstallState } from "@/src/lib/install-prompt";
 import { InstallAppSettings } from "@/components/InstallAppSettings";
+import { AppHeader } from "@/components/AppHeader";
+import { InstallPromptContext } from "@/components/InstallPromptProvider";
 
 class MemoryStorage {
   private values = new Map<string, string>();
@@ -32,6 +35,24 @@ function promptEvent(outcome: "accepted" | "dismissed", calls: { prompt: number 
 }
 
 describe("install prompt lifecycle", () => {
+  it("preserves beforeinstallprompt events captured before React mounts", async () => {
+    const target = new FakeTarget() as FakeTarget & { __saffreadyInstallBridge?: { deferred: Event | null; installed: boolean } };
+    runInNewContext(INSTALL_PROMPT_BOOTSTRAP, { window: target });
+    const calls = { prompt: 0 };
+    const event = promptEvent("accepted", calls);
+    target.dispatch(event);
+    expect(event.defaultPrevented).toBe(true);
+
+    const states: InstallState[] = [];
+    const controller = new InstallPromptController(target, new MemoryStorage(), state => states.push(state));
+    const unmount = controller.mount();
+    expect(states.at(-1)).toBe("available");
+    expect(calls.prompt).toBe(0);
+    await controller.install();
+    expect(calls.prompt).toBe(1);
+    expect(states.at(-1)).toBe("accepted");
+    unmount();
+  });
   it("captures the browser prompt and only opens it after an explicit install action", async () => {
     const target = new FakeTarget();
     const storage = new MemoryStorage();
@@ -85,6 +106,8 @@ describe("install prompt lifecycle", () => {
     controller.mount();
     target.dispatch(new Event("appinstalled"));
     expect(states[states.length - 1]).toBe("installed");
+    target.dispatch(promptEvent("accepted", { prompt: 0 }));
+    expect(states[states.length - 1]).toBe("installed");
   });
 
   it("renders iOS install guidance in settings", async () => {
@@ -100,6 +123,14 @@ describe("install prompt lifecycle", () => {
     expect(markup).toContain("செயலியை நிறுவு");
     expect(markup).toContain('role="note"');
     expect(markup).toContain("SaffReady-ஐ");
+  });
+
+  it("shows a compact theme-aware header install action only when native install is available", () => {
+    const markup = renderToStaticMarkup(createElement(InstallPromptContext.Provider, { value: { state: "available", platform: "android-chrome", install: async () => {} } }, createElement(AppHeader)));
+    expect(markup).toContain('aria-label="SaffReady செயலியை நிறுவு"');
+    expect(markup).toContain("text-[var(--accent)]");
+    expect(markup).toContain("min-h-11");
+    expect(markup).not.toContain("sm:hidden");
   });
 });
 

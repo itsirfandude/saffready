@@ -3,7 +3,9 @@ import localFont from "next/font/local";
 import Script from "next/script";
 import "./globals.css";
 import { PreferencesProvider } from "@/components/PreferencesProvider";
+import { InstallPromptProvider } from "@/components/InstallPromptProvider";
 import { THEME_COLORS, THEME_OPTIONS } from "@/src/lib/theme";
+import { INSTALL_PROMPT_BOOTSTRAP } from "@/src/lib/install-prompt";
 
 const inter = localFont({
   src: "../public/fonts/inter-latin.woff2",
@@ -37,5 +39,5 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, view
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const themeScript = `(() => { try { const saved = localStorage.getItem('masjid-theme'); const language = localStorage.getItem('saffready-language'); const validThemes = ${JSON.stringify(THEME_OPTIONS.map(([theme]) => theme))}; const theme = validThemes.includes(saved) ? saved : 'night-blue'; document.documentElement.dataset.theme = theme; document.documentElement.lang = language || 'ta'; const colors = ${JSON.stringify(THEME_COLORS)}; const color = colors[theme] || colors.classic; let colorMeta = document.querySelector('meta[name="theme-color"]'); if (!colorMeta) { colorMeta = document.createElement('meta'); colorMeta.setAttribute('name', 'theme-color'); document.head.appendChild(colorMeta); } colorMeta.setAttribute('content', color); const dark = ['dark', 'night-blue', 'emerald', 'contrast'].includes(theme); let statusMeta = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]'); if (!statusMeta) { statusMeta = document.createElement('meta'); statusMeta.setAttribute('name', 'apple-mobile-web-app-status-bar-style'); document.head.appendChild(statusMeta); } statusMeta.setAttribute('content', dark ? 'black-translucent' : 'default'); } catch (_) {} })()`;
-  return <html lang="ta" suppressHydrationWarning><head><Script id="theme-initialization" strategy="beforeInteractive">{themeScript}</Script></head><body className={`${inter.variable} ${notoSansTamil.variable} ${amiri.variable}`}><PreferencesProvider>{children}</PreferencesProvider></body></html>;
+  return <html lang="ta" suppressHydrationWarning><head><Script id="theme-initialization" strategy="beforeInteractive">{themeScript}</Script><Script id="pwa-install-bootstrap" strategy="beforeInteractive">{INSTALL_PROMPT_BOOTSTRAP}</Script></head><body className={`${inter.variable} ${notoSansTamil.variable} ${amiri.variable}`}><PreferencesProvider><InstallPromptProvider>{children}</InstallPromptProvider></PreferencesProvider></body></html>;
 }

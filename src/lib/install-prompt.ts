@@ -16,6 +16,28 @@ export interface InstallStorage {
   removeItem(key: string): void;
 }
 
+export interface InstallPromptBridge {
+  deferred: InstallPromptEvent | null;
+  installed: boolean;
+}
+
+declare global {
+  interface Window { __saffreadyInstallBridge?: InstallPromptBridge; }
+}
+
+/** Runs from the root layout before hydration so Chromium's one-shot event is retained. */
+export const INSTALL_PROMPT_BOOTSTRAP = `(() => {
+  const bridge = window.__saffreadyInstallBridge || (window.__saffreadyInstallBridge = { deferred: null, installed: false });
+  window.addEventListener("beforeinstallprompt", event => {
+    event.preventDefault();
+    bridge.deferred = event;
+  });
+  window.addEventListener("appinstalled", () => {
+    bridge.deferred = null;
+    bridge.installed = true;
+  });
+})();`;
+
 export const INSTALL_DISMISSED_KEY = "saffready-install-dismissed";
 
 export class InstallPromptController {
@@ -23,12 +45,16 @@ export class InstallPromptController {
   private state: InstallState;
   private readonly onBeforeInstallPrompt = (event: Event) => {
     event.preventDefault();
-    if (this.state === "dismissed" || this.state === "installed") return;
+    if (["dismissed", "installed", "accepted", "prompting"].includes(this.state)) return;
     this.deferred = event as InstallPromptEvent;
+    const bridge = this.bridge();
+    if (bridge) bridge.deferred = this.deferred;
     this.update("available");
   };
   private readonly onAppInstalled = () => {
     this.deferred = null;
+    const bridge = this.bridge();
+    if (bridge) { bridge.deferred = null; bridge.installed = true; }
     this.storage.removeItem(INSTALL_DISMISSED_KEY);
     this.update("installed");
   };
@@ -46,6 +72,9 @@ export class InstallPromptController {
   mount() {
     this.target.addEventListener("beforeinstallprompt", this.onBeforeInstallPrompt);
     this.target.addEventListener("appinstalled", this.onAppInstalled);
+    const bridge = this.bridge();
+    if (bridge?.installed) this.onAppInstalled();
+    else if (bridge?.deferred) this.onBeforeInstallPrompt(bridge.deferred);
     return () => {
       this.target.removeEventListener("beforeinstallprompt", this.onBeforeInstallPrompt);
       this.target.removeEventListener("appinstalled", this.onAppInstalled);
@@ -60,6 +89,8 @@ export class InstallPromptController {
       await prompt.prompt();
       const choice = await prompt.userChoice;
       this.deferred = null;
+      const bridge = this.bridge();
+      if (bridge) bridge.deferred = null;
       if (choice.outcome === "dismissed") {
         this.storage.setItem(INSTALL_DISMISSED_KEY, "true");
         this.update("dismissed");
@@ -67,6 +98,9 @@ export class InstallPromptController {
         this.update("accepted");
       }
     } catch {
+      this.deferred = null;
+      const bridge = this.bridge();
+      if (bridge) bridge.deferred = null;
       this.update("unavailable");
     }
   }
@@ -74,6 +108,10 @@ export class InstallPromptController {
   private update(state: InstallState) {
     this.state = state;
     this.onChange(state);
+  }
+
+  private bridge() {
+    return (this.target as InstallEventTarget & { __saffreadyInstallBridge?: InstallPromptBridge }).__saffreadyInstallBridge;
   }
 }
 

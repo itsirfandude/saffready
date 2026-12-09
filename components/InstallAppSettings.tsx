@@ -1,31 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { getInstallPlatform, InstallPromptController, type InstallPlatform, type InstallState } from "@/src/lib/install-prompt";
+import { useInstallPrompt } from "@/components/InstallPromptProvider";
 import { usePreferences } from "@/components/PreferencesProvider";
 
 export function InstallAppSettings() {
   const { language } = usePreferences();
   const ta = language === "ta";
-  const [state, setState] = useState<InstallState>("unavailable");
-  const [platform, setPlatform] = useState<InstallPlatform>("other");
-  const [controller, setController] = useState<InstallPromptController | null>(null);
-
-  useEffect(() => {
-    const standalone = window.matchMedia("(display-mode: standalone)").matches || Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
-    const isIPad = navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
-    const detectedPlatform = getInstallPlatform(navigator.userAgent, standalone, isIPad);
-    setPlatform(detectedPlatform);
-    if (detectedPlatform === "android-chrome" || detectedPlatform === "android-other") {
-      const braveNavigator = navigator as Navigator & { brave?: { isBrave?: () => Promise<boolean> } };
-      void braveNavigator.brave?.isBrave?.().then((isBrave) => {
-        if (isBrave) setPlatform("android-brave");
-      }).catch(() => {});
-    }
-    const promptController = new InstallPromptController(window, window.localStorage, setState, standalone);
-    setController(promptController);
-    return promptController.mount();
-  }, []);
+  const { state, platform, install } = useInstallPrompt();
 
   const instructions = (() => {
     if (platform === "ios-safari") return ta
@@ -51,7 +32,7 @@ export function InstallAppSettings() {
   return <section className="mt-7" aria-labelledby="install-app-heading">
     <h3 id="install-app-heading" className="mb-2 font-semibold">{ta ? "செயலியை நிறுவு" : "Install app"}</h3>
     {state === "installed" || platform === "installed" ? <p className="text-sm text-[var(--text-muted)]" role="status">{ta ? "SaffReady நிறுவப்பட்டுள்ளது." : "SaffReady is installed and running as an app."}</p>
-      : state === "available" || state === "prompting" ? <button type="button" disabled={state === "prompting"} onClick={() => void controller?.install()} className="min-h-11 rounded-lg bg-[var(--accent)] px-4 font-semibold text-[var(--bg)] disabled:opacity-60">
+      : state === "available" || state === "prompting" ? <button type="button" disabled={state === "prompting"} onClick={() => void install()} className="min-h-11 rounded-lg bg-[var(--accent)] px-4 font-semibold text-[var(--bg)] disabled:opacity-60">
         {state === "prompting" ? (ta ? "திறக்கிறது…" : "Opening…") : (ta ? "செயலியை நிறுவு" : "Install App")}
       </button>
       : <p className="text-sm leading-6 text-[var(--text-muted)]" role={state === "accepted" ? "status" : "note"}>

@@ -6,6 +6,7 @@ import { validateMasjids } from "@/src/lib/validation";
 import { readTimetableCache, TIMETABLE_CACHE_KEY } from "@/src/lib/timetable-cache";
 import type { Masjid } from "@/src/types/masjid";
 import { isDarkTheme, isTheme, THEME_COLORS, type Theme } from "@/src/lib/theme";
+import { registerSaffReadyServiceWorker } from "@/src/lib/service-worker-registration";
 
 export type { Theme } from "@/src/lib/theme";
 type Language = "ta" | "en";
@@ -89,7 +90,8 @@ export function PreferencesProvider({ children }: { children: React.ReactNode })
           ...(parseError ? { parseError } : {}),
         });
       }).catch((error: unknown) => logPwaStatus({ event: "manifest", fetchError: String(error) }));
-      void navigator.serviceWorker.register("/sw.js").then((registration) => {
+      void registerSaffReadyServiceWorker(navigator.serviceWorker, (error) => logPwaStatus({ event: "service-worker-registration", registrationError: String(error) })).then((registration) => {
+        if (!registration) return;
         const reportRegistration = (event?: string) => logPwaStatus({
           event: event ?? "service-worker-registration",
           scope: registration.scope,
@@ -105,10 +107,10 @@ export function PreferencesProvider({ children }: { children: React.ReactNode })
           reportRegistration("service-worker-updatefound");
           registration.installing?.addEventListener("statechange", () => reportRegistration("service-worker-statechange"));
         });
-      }).catch((error: unknown) => logPwaStatus({ event: "service-worker-registration", registrationError: String(error) }));
+      });
       logPwaStatus({ event: "initial" });
     } else {
-      if ("serviceWorker" in navigator) void navigator.serviceWorker.register("/sw.js").catch(() => {});
+      if ("serviceWorker" in navigator) void registerSaffReadyServiceWorker(navigator.serviceWorker, (error) => console.warn("SaffReady service worker registration failed.", error));
       logPwaStatus({ event: "initial" });
     }
     return () => {
