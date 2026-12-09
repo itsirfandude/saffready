@@ -36,6 +36,8 @@ Weather and astronomical sunrise/sunset are requested from the Open-Meteo Foreca
 
 The home page shows the oldest recorded noticeboard observation date across all masjids, separately from any API fetch time. Using the Distance tab or **Use my location** requests browser location only after that action. A successful result is reused in the current tab session for up to 20 minutes, held in memory and `sessionStorage`, then cleared; precise coordinates are not written to local storage or sent to the backend. Travel times are estimates based on straight-line distance with a 1.3 street-detour factor. Walking is estimated at 5 km/h, switching to a 15 km/h bicycle estimate when walking would exceed 20 minutes. Reachability includes a one-minute buffer.
 
+Area labels come directly from the editable `Masjids.locality` field in Google Sheets and the admin panel. Use one spelling for a shared locality (for example, the Bilal Nagar/Bilal Estate area is grouped under **Bilal Nagar**) and keep street-level detail in `address`. See [the Sheets setup guide](google-sheets/SETUP.md#spreadsheet-locality-workflow) to migrate an existing private workbook.
+
 ## Preferences and PWA
 
 Tamil is the default language. The `தமிழ் | EN` selector and theme/time-format preferences are stored locally. Six themes remain available. The app can be installed from Android Chrome or iOS Safari; the service worker keeps an offline shell and network-first navigation so it does not indefinitely pin old HTML.

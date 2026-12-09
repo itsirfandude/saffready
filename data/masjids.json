@@ -100,7 +100,7 @@
           "fixedCheckedOn": null
         }
       ],
-      "additionalObservances": []
+      "locality": "Ponvizha Nagar"
     },
     {
       "id": "masjid-maalikul-mulk",
@@ -199,7 +199,7 @@
           "fixedCheckedOn": null
         }
       ],
-      "additionalObservances": []
+      "locality": "Anbu Nagar"
     },
     {
       "id": "masjidul-quddus",
@@ -298,7 +298,7 @@
           "fixedCheckedOn": null
         }
       ],
-      "additionalObservances": []
+      "locality": "Anbu Nagar"
     },
     {
       "id": "masjidul-mumineen",
@@ -397,7 +397,7 @@
           "fixedCheckedOn": null
         }
       ],
-      "additionalObservances": []
+      "locality": "Ponvizha Nagar"
     },
     {
       "id": "masjid-arafa",
@@ -496,7 +496,7 @@
           "fixedCheckedOn": null
         }
       ],
-      "additionalObservances": []
+      "locality": "Rose Park"
     },
     {
       "id": "masjidul-akram",
@@ -595,7 +595,7 @@
           "fixedCheckedOn": null
         }
       ],
-      "additionalObservances": []
+      "locality": "Ponvizha Nagar"
     },
     {
       "id": "masjidul-jannath",
@@ -694,7 +694,7 @@
           "fixedCheckedOn": null
         }
       ],
-      "additionalObservances": []
+      "locality": "Bilal Nagar"
     },
     {
       "id": "masjid-aamina-binth-wahab",
@@ -793,7 +793,7 @@
           "fixedCheckedOn": null
         }
       ],
-      "additionalObservances": []
+      "locality": "Bilal Nagar"
     },
     {
       "id": "masjid-ummu-kulsum-azim",
@@ -892,7 +892,7 @@
           "fixedCheckedOn": null
         }
       ],
-      "additionalObservances": []
+      "locality": "J.K. Garden"
     },
     {
       "id": "masjidul-muslimeen",
@@ -991,7 +991,7 @@
           "fixedCheckedOn": null
         }
       ],
-      "additionalObservances": []
+      "locality": "Vincent Road"
     },
     {
       "id": "masjidul-kousar",
@@ -1090,7 +1090,7 @@
           "fixedCheckedOn": null
         }
       ],
-      "additionalObservances": []
+      "locality": "G.M. Nagar"
     },
     {
       "id": "irshadhul-muslim-shafiyya",
@@ -1189,7 +1189,7 @@
           "fixedCheckedOn": null
         }
       ],
-      "additionalObservances": []
+      "locality": "J.K. Garden"
     },
     {
       "id": "mifthahul-jannah",
@@ -1288,7 +1288,7 @@
           "fixedCheckedOn": null
         }
       ],
-      "additionalObservances": []
+      "locality": "Bilal Nagar"
     },
     {
       "id": "masjidur-rahman",
@@ -1387,7 +1387,7 @@
           "fixedCheckedOn": null
         }
       ],
-      "additionalObservances": []
+      "locality": "Kottaipudur"
     },
     {
       "id": "masjidul-fassam",
@@ -1486,7 +1486,7 @@
           "fixedCheckedOn": null
         }
       ],
-      "additionalObservances": []
+      "locality": "G.M. Nagar"
     },
     {
       "id": "gm-nagar-muslim-masjid",
@@ -1585,7 +1585,7 @@
           "fixedCheckedOn": null
         }
       ],
-      "additionalObservances": []
+      "locality": "G.M. Nagar"
     },
     {
       "id": "fathhul-islam-masjid",
@@ -1684,7 +1684,7 @@
           "fixedCheckedOn": null
         }
       ],
-      "additionalObservances": []
+      "locality": "Lorry Pettai"
     }
   ],
   "validationWarnings": [],

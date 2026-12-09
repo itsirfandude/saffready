@@ -19,6 +19,8 @@
 .jamaat-card:hover { transform:translateY(-2px);box-shadow:var(--card-shadow-hover); }
 .jamaat-card-top { display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:8px; }
 .jamaat-card-name { min-width:0;overflow-wrap:anywhere;font-size:1rem;font-weight:650;line-height:1.55; }
+.identity-tag { position:relative;display:inline-flex;max-width:100%;min-height:22px;align-items:center;background:#ffe500;clip-path:polygon(0 30%,10px 0,100% 0,100% 100%,10px 100%,0 70%);padding:3px 8px 3px 15px;color:#161616;font-size:.68rem;font-weight:700;line-height:1.35;overflow-wrap:anywhere; }
+.identity-tag::before { position:absolute;left:7px;top:50%;width:4px;height:4px;border-radius:50%;background:#161616;content:"";transform:translateY(-50%); }
 .jamaat-prayer-name { white-space:nowrap;font-size:.94rem;font-weight:600;line-height:1.55; }
 .jamaat-card-main { display:flex;min-width:0;align-items:end;justify-content:space-between;gap:12px; }
 .jamaat-iqamah-time { white-space:nowrap;font-size:1.55rem;font-weight:750;line-height:1.2;font-variant-numeric:tabular-nums;color:var(--accent); }

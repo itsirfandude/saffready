@@ -11,6 +11,7 @@ import { formatCountdown, minutesUntil } from "@/src/lib/countdown";
 import { PRAYER_TA, PRAYER_EN } from "@/src/constants/prayers";
 import { copy } from "@/src/constants/strings";
 import type { LocationState } from "@/src/lib/location";
+import { masjidIdentityLabel } from "@/src/lib/masjid-directory";
 
 export function JamaatCard({
   item, status, now, timeFormat, travel, locationState = "idle",
@@ -25,6 +26,7 @@ export function JamaatCard({
   const { language } = usePreferences();
   const ta = language === "ta";
   const name = masjidName(item.masjid, language);
+  const identity = masjidIdentityLabel(item.masjid, language);
   const record = item.masjid.prayers.find((prayer) => prayer.prayer === item.prayer);
   const iqamahTime = record ? formatIqamahValue(record.iqamah, record.adhan, language, timeFormat) : formatTime(item.time, timeFormat);
   const countdown = formatCountdown(minutesUntil(item.at, now));
@@ -35,8 +37,8 @@ export function JamaatCard({
   const isActive = status === "ongoing" || status === "ending-soon";
   const statusLabel = status === "ongoing" ? copy("ongoing", language) : status === "ending-soon" ? copy("endingSoon", language) : (ta ? "வரவிருக்கிறது" : "Upcoming");
   const travelDescription = travel ? `${travel.walkMinutes} minute walk, ${Math.round(travel.adjustedDistanceKm * 1000)} meters` : locationState === "ready" ? copy("travelUnavailable", language) : "";
-  return <Link href={`/masjid/${item.masjid.id}`} className={`jamaat-card ${tone}`} aria-label={[name, prayerName, iqamahTime, isActive ? statusLabel : `${countdown} until Iqamah`, travelDescription].filter(Boolean).join(", ")}>
-    <div className="jamaat-card-top"><p className={`jamaat-card-name ${ta ? "font-tamil-text" : ""}`}>{name}</p><p className="jamaat-prayer-name">{prayerName}</p></div>
+  return <Link href={`/masjid/${item.masjid.id}`} className={`jamaat-card ${tone}`} aria-label={[name, identity, prayerName, iqamahTime, isActive ? statusLabel : `${countdown} until Iqamah`, travelDescription].filter(Boolean).join(", ")}>
+    <div className="jamaat-card-top"><div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1"><p className={`jamaat-card-name ${ta ? "font-tamil-text" : ""}`}>{name}</p><span className="identity-tag">{identity}</span></div><p className="jamaat-prayer-name">{prayerName}</p></div>
     <div className="jamaat-card-main">
       <p className="jamaat-iqamah-time">{iqamahTime}</p>
       {immediate && <p className="text-xs text-[var(--text-muted)]">{formatImmediateIqamahLabel(language)}</p>}

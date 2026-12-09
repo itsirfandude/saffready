@@ -25,6 +25,7 @@ export interface Masjid {
   name_ta: string | null;
   name_en: string;
   address_ta: string | null;
+  locality?: string | null;
   lat: number | null;
   lng: number | null;
   affiliation?: string | null;
@@ -38,5 +39,4 @@ export interface Masjid {
   timingPattern?: TimingPattern;
   updatedAt?: string | null;
   updatedBy?: string | null;
-  additionalObservances?: { name_en: string; name_ta: string; time: string }[];
 }

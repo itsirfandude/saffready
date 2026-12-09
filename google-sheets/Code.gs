@@ -2,7 +2,7 @@
 const TABS = { masjids: 'Masjids', timings: 'Prayer Timings', history: 'Timing History', settings: 'Settings' };
 const PRAYERS=['fajr','dhuhr','asr','maghrib','isha','jumuah'];
 const REQUIRED = {
-  Masjids: ['id','name_en','name_ta','maps_name','affiliation','address','latitude','longitude','maps_url','active','observed_on','source','notes','ishraq','sunrise','solar_noon','sunset'],
+  Masjids: ['id','name_en','name_ta','maps_name','affiliation','address','latitude','longitude','maps_url','active','observed_on','source','notes','locality'],
   'Prayer Timings': ['masjid_id',...PRAYERS.flatMap(p=>[p+'_adhan',p+'_iqamah',p+'_iqamah_type',p+'_iqamah_offset_min']),'timing_pattern','effective_from','updated_at','updated_by','notes','handwritten_prayers','unclear_prayers',...PRAYERS.flatMap(p=>[p+'_fixed',p+'_fixed_basis',p+'_fixed_checked_on'])],
   'Timing History': ['masjid_id','prayer','field_changed','previous_value','new_value','changed_at','changed_by','reason'],
   Settings: ['key','value']
@@ -11,7 +11,7 @@ const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const VERIFIED_MASJID_FIELDS = ['name_en','name_ta'];
 const VERIFIED_TIMING_FIELDS = [...PRAYERS.flatMap(p=>[p+'_adhan',p+'_iqamah',p+'_iqamah_type',p+'_iqamah_offset_min']),'timing_pattern','effective_from','handwritten_prayers','unclear_prayers'];
 const FIXED_METADATA_FIELDS = PRAYERS.flatMap(p=>[p+'_fixed',p+'_fixed_basis',p+'_fixed_checked_on']);
-const PUBLISHED_MASJID_FIELDS = ['name_en','name_ta','maps_name','affiliation','address','latitude','longitude','maps_url','active','observed_on','source','notes','ishraq','sunrise','solar_noon','sunset'];
+const PUBLISHED_MASJID_FIELDS = ['name_en','name_ta','maps_name','affiliation','address','latitude','longitude','maps_url','active','observed_on','source','notes','locality'];
 function initializeSchema() {
   const ss=SpreadsheetApp.getActive();
   PropertiesService.getScriptProperties().setProperty('SPREADSHEET_ID',ss.getId());
@@ -34,7 +34,6 @@ function initializeSchema() {
   }
   const masjidsSheet=ss.getSheetByName(TABS.masjids);
   masjidsSheet.getRange('K2:K501').setNumberFormat('@').setDataValidation(SpreadsheetApp.newDataValidation().requireFormulaSatisfied('=OR(K2="",REGEXMATCH(TO_TEXT(K2),"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"))').setAllowInvalid(false).setHelpText('Use YYYY-MM-DD or leave blank when unknown.').build());
-  masjidsSheet.getRange('N2:Q501').setNumberFormat('@');
   timings.getRange('AA2:AA501').setDataValidation(SpreadsheetApp.newDataValidation().requireFormulaSatisfied('=OR(AA2="",REGEXMATCH(TO_TEXT(AA2),"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"))').setAllowInvalid(false).build());
   timings.getRange('Z2:Z501').setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['fixed','seasonal','variable','unknown'],true).setAllowInvalid(false).build());
   timings.getRange('AB2:AC501').setNumberFormat('@');
@@ -293,13 +292,11 @@ function buildDataset_() {
       const currentIqamah=resolvedIqamah_(iqamah,adhan);
       if(oldIqamah&&currentIqamah&&Math.abs(timeDelta_(currentIqamah,oldIqamah))>15)warnings.push('Timing changed by more than 15 minutes: '+label+' iqamah ('+oldIqamah+' → '+currentIqamah+'). Verify the source.');
       if(adhan&&currentIqamah&&minutes_(currentIqamah)-minutes_(adhan)>120)warnings.push('Unusually long Adhan-to-Iqamah interval: '+label+' ('+Math.round((minutes_(currentIqamah)-minutes_(adhan))/60)+' hours). Verify the source.');
-      if(p==='maghrib'&&adhan&&m.sunset&&TIME.test(m.sunset)){const delta=minutes_(adhan)-minutes_(m.sunset);if(delta < -10||delta>60)warnings.push('Maghrib Adhan differs from the recorded local sunset by '+delta+' minutes for '+label+'. Local and seasonal variation is expected; please verify the noticeboard and sunset value.');}
       return { prayer:p, adhan, iqamah, timingPattern:p==='jumuah'?'fixed':undefined, observedOn:m.observed_on || null, effectiveFrom:t.effective_from || null, source:m.source || 'noticeboard_photo', handwritten:handwritten.has(p), unclear:unclear.has(p), fixed, fixedBasis, fixedCheckedOn };
     });
     const lat = m.latitude === '' ? null : Number(m.latitude), lng = m.longitude === '' ? null : Number(m.longitude);
     if ((lat === null) !== (lng === null) || (lat !== null && (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat)>90 || Math.abs(lng)>180))) throw new Error('Invalid coordinate pair for ' + m.id);
-    const extra=[['Ishraq','இஷ்ராக்',m.ishraq],['Sunrise','சூரிய உதயம்',m.sunrise],['Solar noon','நண்பகல்',m.solar_noon],['Sunset','சூரிய அஸ்தமனம்',m.sunset]].filter(x=>x[2]).map(x=>({name_en:x[0],name_ta:x[1],time:requiredTime_(x[2],m.name_en+' ('+m.id+'), field '+x[0],'time')}));
-    return { id:String(m.id), name_en:String(m.name_en), name_ta:m.name_ta || null, mapsName:m.maps_name || null, affiliation:m.affiliation || null, address_ta:m.address || null, lat,lng,mapsUrl:m.maps_url || null, active:true, observedOn:m.observed_on || null, source:m.source || 'noticeboard_photo', notes:m.notes || null, timingPattern:pattern, updatedAt:t.updated_at || null, prayers, additionalObservances:extra };
+    return { id:String(m.id), name_en:String(m.name_en), name_ta:m.name_ta || null, mapsName:m.maps_name || null, affiliation:m.affiliation || null, locality:m.locality || null, address_ta:m.address || null, lat,lng,mapsUrl:m.maps_url || null, active:true, observedOn:m.observed_on || null, source:m.source || 'noticeboard_photo', notes:m.notes || null, timingPattern:pattern, updatedAt:t.updated_at || null, prayers };
   });
   if (masjids.length !== activeRows.length) throw new Error('Dataset record count mismatch.');
   warnings.forEach(w=>console.warn('SaffReady publisher warning: '+w));

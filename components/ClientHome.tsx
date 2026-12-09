@@ -10,7 +10,7 @@ import { usePreferences } from "@/components/PreferencesProvider";
 import { getAllNextIqamah, type NextIqamah } from "@/src/lib/next-iqamah";
 import { getDailyIqamahs } from "@/src/lib/scheduling";
 import { masjidName } from "@/src/lib/masjid-name";
-import { sortByDistance, type UserLocation } from "@/src/lib/distance";
+import type { UserLocation } from "@/src/lib/distance";
 import { formatTime } from "@/src/lib/format-time";
 import { formatIqamahValue } from "@/src/lib/format-iqamah";
 import { PRAYER_TA, PRAYER_EN } from "@/src/constants/prayers";
@@ -21,8 +21,9 @@ import { copy } from "@/src/constants/strings";
 import { ongoingKey, selectOngoingHero } from "@/src/lib/hero-selection";
 import { COUNTDOWN_REFRESH_MS } from "@/src/lib/countdown";
 import { locationFailureState, type LocationState } from "@/src/lib/location";
+import type { DirectorySort } from "@/src/lib/masjid-directory";
 
-type SortMode = "next" | "distance";
+type SortMode = DirectorySort;
 const LOCATION_CACHE_KEY = "saffready-location-session";
 const LOCATION_TTL_MS = 20 * 60_000;
 type SessionLocation = { location: UserLocation; savedAt: number };
@@ -88,7 +89,6 @@ export function ClientHome() {
       setLocation(null);
       setLocationSavedAt(null);
       setLocationState("idle");
-      setSortMode("next");
       try { sessionStorage.removeItem(LOCATION_CACHE_KEY); } catch { /* Session storage may be disabled. */ }
     }, expiresIn);
     return () => clearTimeout(timer);
@@ -102,7 +102,6 @@ export function ClientHome() {
   const locationAge = locationSavedAt === null ? Number.POSITIVE_INFINITY : Date.now() - locationSavedAt;
   const currentLocation = location && locationAge >= 0 && locationAge <= LOCATION_TTL_MS ? location : null;
   const ageDays = freshness.ageDays;
-  const effectiveSortMode: SortMode = sortMode === "distance" && !currentLocation ? "next" : sortMode;
   const freshnessText = observationFreshnessMessage(freshness.latest, ageDays, language);
   const available = nextItems.filter((item): item is NextIqamah => !("unavailable" in item));
   const reachable = currentLocation ? available.find((item) => {
@@ -133,17 +132,6 @@ export function ClientHome() {
   const heroStatus = selectedOngoing ? "ongoing" : selectedActive ? "endingSoon" : undefined;
   const heroTravel: TravelEstimate | null = currentLocation && heroItem ? travelForMasjid(currentLocation, heroItem.masjid) : null;
   const heroMayMiss = Boolean(currentLocation && heroTravel && heroItem && !selectedActive && !isReachable(now, heroItem.at, heroTravel.minutes));
-  const directory = useMemo(() => {
-    if (effectiveSortMode !== "distance" || !currentLocation) return nextItems;
-    const ongoingByMasjid = new Map(schedule.ongoing.map((item) => [item.masjid.id, item]));
-    const endingSoonByMasjid = new Map(schedule.endingSoon.map((item) => [item.masjid.id, item]));
-    const distanceItems = nextItems.map((item) => {
-      const activeItem = ongoingByMasjid.get(item.masjid.id) ?? endingSoonByMasjid.get(item.masjid.id);
-      return activeItem ? { ...activeItem, minutesRemaining: 0, tomorrow: false } : item;
-    });
-    return sortByDistance(distanceItems, currentLocation);
-  }, [currentLocation, effectiveSortMode, nextItems, schedule.endingSoon, schedule.ongoing]);
-
   const requestLocation = (sortByLocation: boolean) => {
     if (sortByLocation) setSortMode("distance");
     const age = locationSavedAt === null ? Number.POSITIVE_INFINITY : Date.now() - locationSavedAt;
@@ -153,7 +141,6 @@ export function ClientHome() {
     setLocationSavedAt(null);
     if (!navigator.geolocation) {
       setLocationState("unsupported");
-      if (sortByLocation) setSortMode("next");
       return;
     }
     setLocationState("loading");
@@ -164,7 +151,6 @@ export function ClientHome() {
       setLocationState("ready");
     }, (error) => {
       setLocationState(locationFailureState(error.code));
-      if (sortByLocation) setSortMode("next");
     }, { enableHighAccuracy: false, timeout: 10_000, maximumAge: 0 });
   };
 
@@ -187,7 +173,7 @@ export function ClientHome() {
       <TimetableDataNotice className="text-[10px] sm:text-[11px]" />
     </section>
     <div className="mt-4">
-    <MasjidList items={directory} ongoing={schedule.ongoing} endingSoon={schedule.endingSoon} timeFormat={timeFormat} sortMode={effectiveSortMode} onNext={() => setSortMode("next")} onDistance={() => requestLocation(true)} onUseLocation={() => requestLocation(false)} location={currentLocation} locationState={locationState} now={now} />
+    <MasjidList items={nextItems} ongoing={schedule.ongoing} endingSoon={schedule.endingSoon} timeFormat={timeFormat} sortMode={sortMode} onNext={() => setSortMode("next")} onDistance={() => requestLocation(true)} onAlphabetical={() => setSortMode("alphabetical")} onArea={() => setSortMode("area")} onUseLocation={() => requestLocation(false)} location={currentLocation} locationState={locationState} now={now} />
     </div>
     <section className="mt-4 rounded-xl border border-[var(--border)] bg-[var(--bg-card)]">
       <button type="button" className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl px-4 py-2 text-left text-sm font-medium text-[var(--text-muted)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]" aria-expanded={completedOpen} aria-controls="completed-jamaats" onClick={() => setCompletedOpen((open) => !open)}>

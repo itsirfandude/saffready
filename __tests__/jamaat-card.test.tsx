@@ -119,6 +119,9 @@ describe("Jamaat cards", () => {
     expect(distanceHtml.indexOf("Long Community Masjid Name")).toBeLessThan(distanceHtml.indexOf("Second Masjid"));
     expect(distanceHtml).toContain("jamaat-status-chip");
     expect(distanceHtml).toContain("aria-pressed=\"true\"");
+    const deniedHtml = renderToStaticMarkup(<MasjidList {...shared} sortMode="distance" location={null} locationState="permission-denied" />);
+    expect(deniedHtml).toContain("இருப்பிட அனுமதி தடுக்கப்பட்டுள்ளது");
+    expect(deniedHtml).toContain("பகுதி மற்றும் பெயர் வரிசை காட்டப்படுகிறது.");
   });
 
   it("preserves hero prayer names, Masjid, scheduled time, timetable link, and walking distance", () => {
@@ -132,6 +135,18 @@ describe("Jamaat cards", () => {
     const withoutLocation = renderToStaticMarkup(<NextIqamahHero next={next} timeFormat="12h" />);
     expect(withoutLocation).not.toContain("Walking details unavailable");
     expect(withoutLocation).not.toContain("நடை நேரம் கிடைக்கவில்லை");
+  });
+
+  it("keeps the hero identity badge compact and lets it wrap at narrow widths", () => {
+    getLanguage.mockReturnValue("en");
+    const identityMasjid = { ...masjid, affiliation: "TNTJ", locality: "Ponvizha Nagar", address_ta: "Ponvizha Nagar, Ukkadam" };
+    const html = renderToStaticMarkup(<NextIqamahHero next={{ ...next, masjid: identityMasjid }} timeFormat="12h" />);
+    expect(html).toContain("Ponvizha Nagar · TNTJ");
+    expect(html).toContain("p-4 shadow-[var(--raised-shadow)] sm:p-5");
+    expect(html).toContain("flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1");
+    expect(html).toContain("identity-tag max-w-full");
+    expect(html).toContain("text-sm");
+    expect(html).toContain("7:35 PM");
   });
 
   it("shows one contextual Salah status in the hero and compact badge plus Salah status on cards", () => {

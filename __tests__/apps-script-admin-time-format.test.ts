@@ -25,7 +25,7 @@ class Sheet {
 }
 
 function makeMasjid(id: string) {
-  return { id, name_en: "Masjid Test", name_ta: "", maps_name: "", affiliation: "", address: "", latitude: "", longitude: "", maps_url: "", active: "TRUE", observed_on: "", source: "noticeboard_photo", notes: "", ishraq: "", sunrise: "", solar_noon: "", sunset: "" };
+  return { id, name_en: "Masjid Test", name_ta: "", maps_name: "", affiliation: "", address: "", latitude: "", longitude: "", maps_url: "", active: "TRUE", observed_on: "", source: "noticeboard_photo", notes: "", locality: "" };
 }
 
 function makeTiming(id: string) {

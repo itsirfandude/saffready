@@ -18,9 +18,9 @@ for m in records:
 aff={'Masjidus Salaam':'TNTJ','Masjid Maalikul Mulk':'JAQH','Masjidul Quddus':'YMJ',"Masjidul Mu'mineen":'SUNNAT JAMAAT','Masjid Arafa':None,'Masjidul Akram':'NTF','Masjidul Jannath':'TMMK TRUST','Masjid Aamina Binth Wahab':'SUNNAT JAMAAT','Masjid Ummu Kulsum Azim':'AHLE HADEES','Masjidul Muslimeen':'JAQH','Masjidul Kousar':None,'Irshadhul Muslimeen Shafiyya Sunnath Jamaath':'SUNNAT JAMAAT','Mifthahul Janna Sunnath Val Jamath Masjid':'SUNNAT JAMAAT'}
 for m in records:m['affiliation']=aff[m['name_en']]
 wb=Workbook(); ws=wb.active;ws.title='Masjids'
-headers=['id','name_en','name_ta','maps_name','affiliation','address','latitude','longitude','maps_url','active','observed_on','source','notes']
+headers=['id','name_en','name_ta','maps_name','affiliation','address','latitude','longitude','maps_url','active','observed_on','source','notes','locality']
 ws.append(headers)
-for m in records:ws.append([m.get('id'),m.get('name_en'),m.get('name_ta'),m.get('mapsName'),m.get('affiliation'),m.get('address_ta'),m.get('lat'),m.get('lng'),m.get('mapsUrl'),True,m.get('observedOn') or next((p.get('observedOn') for p in m['prayers'] if p.get('observedOn')),None),m.get('source','noticeboard_photo'),m.get('notes')])
+for m in records:ws.append([m.get('id'),m.get('name_en'),m.get('name_ta'),m.get('mapsName'),m.get('affiliation'),m.get('address_ta'),m.get('lat'),m.get('lng'),m.get('mapsUrl'),True,m.get('observedOn') or next((p.get('observedOn') for p in m['prayers'] if p.get('observedOn')),None),m.get('source','noticeboard_photo'),m.get('notes'),m.get('locality')])
 pr=wb.create_sheet('Prayer Timings'); prayers=['fajr','dhuhr','asr','maghrib','isha','jumuah']
 ph=['masjid_id']
 for p in prayers:ph += [p+'_adhan',p+'_iqamah',p+'_iqamah_type',p+'_iqamah_offset_min']

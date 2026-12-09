@@ -7,11 +7,11 @@ import { ThemePicker } from "@/components/ThemePicker";
 type Table={headers:string[];rows:string[][]};
 type Data={masjids:Table;timings:Table;history:Table;dataset:{version:string;publishedAt:string;masjids:any[]}};
 const prayers=["fajr","dhuhr","asr","maghrib","isha","jumuah"];
-const titles:Record<string,string>={id:"Masjid ID",name_en:"English name",name_ta:"Tamil name",maps_name:"Maps name",affiliation:"Affiliation",address:"Address",latitude:"Latitude",longitude:"Longitude",maps_url:"Google Maps URL",active:"Active",observed_on:"Observed date",source:"Source",notes:"Notes",ishraq:"Ishraq",sunrise:"Sunrise",solar_noon:"Solar noon",sunset:"Sunset",timing_pattern:"Timing pattern",effective_from:"Effective from",updated_at:"Updated at",updated_by:"Updated by",handwritten_prayers:"Handwritten prayers",unclear_prayers:"Unclear prayers"};
+const titles:Record<string,string>={id:"Masjid ID",name_en:"English name",name_ta:"Tamil name",maps_name:"Maps name",affiliation:"Affiliation",locality:"Locality label",address:"Address",latitude:"Latitude",longitude:"Longitude",maps_url:"Google Maps URL",active:"Active",observed_on:"Observed date",source:"Source",notes:"Notes",timing_pattern:"Timing pattern",effective_from:"Effective from",updated_at:"Updated at",updated_by:"Updated by",handwritten_prayers:"Handwritten prayers",unclear_prayers:"Unclear prayers"};
 function label(key:string){if(titles[key])return titles[key];for(const p of prayers)if(key.startsWith(p+"_")){const tail=key.slice(p.length+1).replaceAll("_"," ");return `${p==="jumuah"?"Jumu'ah":p[0].toUpperCase()+p.slice(1)} · ${tail.replace(/\b\w/g,c=>c.toUpperCase())}`;}return key.replaceAll("_"," ");}
 function blank(headers:string[]){return Object.fromEntries(headers.map(h=>[h,"" ])) as Record<string,string>;}
 function toRecord(table:Table,row:string[]){return Object.fromEntries(table.headers.map((h,i)=>[h,row[i]||""])) as Record<string,string>;}
-function clockField(k:string){return /_(adhan|iqamah)$/.test(k)||["ishraq","sunrise","solar_noon","sunset"].includes(k);}
+function clockField(k:string){return /_(adhan|iqamah)$/.test(k);}
 function dateField(k:string){return ["observed_on","effective_from",...prayers.map(p=>`${p}_fixed_checked_on`)].includes(k);}
 function inputType(k:string){if(clockField(k))return "time";if(dateField(k))return "date";if(k==="maps_url")return "url";if(["latitude","longitude"].includes(k)||k.endsWith("_offset_min"))return "number";return "text";}
 export default function AdminPanel({initialAuthenticated=false}:{initialAuthenticated?:boolean}){
@@ -24,7 +24,7 @@ export default function AdminPanel({initialAuthenticated=false}:{initialAuthenti
   useEffect(()=>{void load();},[]);
   useEffect(()=>{if(editorOpen&&dirty&&masjid.id){try{localStorage.setItem("saffready-admin-draft:"+masjid.id,JSON.stringify({masjid,timing,at:Date.now()}));}catch{}}},[editorOpen,dirty,masjid,timing]);
   const records=useMemo(()=>data?.masjids.rows.map(r=>toRecord(data.masjids,r))||[],[data]);
-  const filtered=records.filter(m=>`${m.name_en} ${m.name_ta} ${m.affiliation} ${m.address} ${m.id}`.toLowerCase().includes(search.toLowerCase()));
+  const filtered=records.filter(m=>`${m.name_en} ${m.name_ta} ${m.affiliation} ${m.locality} ${m.address} ${m.id}`.toLowerCase().includes(search.toLowerCase()));
   function edit(id:string|null){setSelected(id);setEditorOpen(true);setSaved(false);setPublicationPending(false);setNotice("");setDirty(false);setCopyFrom("");if(!data)return;let m:Record<string,string>,t:Record<string,string>;if(id){m={...records.find(x=>x.id===id)!};const row=data.timings.rows.find(r=>r[0]===id);t=row?toRecord(data.timings,row):blank(data.timings.headers);}else{m=blank(data.masjids.headers);m.active="TRUE";m.source="noticeboard_photo";t=blank(data.timings.headers);t.timing_pattern="unknown";for(const p of prayers){t[`${p}_iqamah_type` ]="fixed";t[`${p}_fixed` ]="";}}try{const draft=localStorage.getItem("saffready-admin-draft:"+(id||"new"));if(draft){const parsed=JSON.parse(draft);m=parsed.masjid||m;t=parsed.timing||t;setDirty(true);setNotice("Recovered a saved draft from this device.");}}catch{}setMasjid(m);setTiming(t);}
   function change(setter:typeof setMasjid,key:string,value:string){setter(v=>({...v,[key]:value}));if(setter===setMasjid&&key==="id")setTiming(v=>({...v,masjid_id:value}));setDirty(true);setSaved(false);}
   function closeEditor(){const next=closeAdminEditor(dirty);setReviewOpen(next.reviewOpen);setEditorOpen(next.editorOpen);setDirty(next.dirty);}

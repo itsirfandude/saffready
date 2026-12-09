@@ -36,7 +36,10 @@ class MockSheet {
   appendRow(row: unknown[]) { this.data.push(row.map(String)); }
 }
 
-const masjidData = parseCsv("google-sheets/Masjids.csv");
+const masjidSourceData = parseCsv("google-sheets/Masjids.csv");
+const masjidHeaders = ["id","name_en","name_ta","maps_name","affiliation","address","latitude","longitude","maps_url","active","observed_on","source","notes","locality"];
+const masjidSourceIndexes = masjidHeaders.map((header) => masjidSourceData[0].indexOf(header));
+const masjidData = [masjidHeaders, ...masjidSourceData.slice(1).map((row) => masjidSourceIndexes.map((index) => index < 0 ? "" : row[index] ?? ""))];
 const timingData = parseCsv("google-sheets/Prayer_Timings.csv");
 const historyData = [parseCsv("google-sheets/Timing_History.csv")[0]];
 const settingsData = parseCsv("google-sheets/Settings.csv");
@@ -74,6 +77,15 @@ function editEvent(sheet: MockSheet, row: number, col: number, oldValue?: string
 function column(sheet: MockSheet, header: string) { const index=sheet.data[0].indexOf(header); if(index<0)throw new Error(`Missing column ${header}`); return index+1; }
 
 describe("Apps Script observation updates", () => {
+  it("serializes the Masjids locality field through the public feed", () => {
+    const { context } = loadScript();
+    const masjids = sheets.get("Masjids")!;
+    const row = masjidData.findIndex((r) => r[0] === "masjidus-salam") + 1;
+    masjids.data[row - 1][column(masjids, "locality") - 1] = "Ponvizha Nagar";
+    const response = JSON.parse(context.doGet().text);
+    expect(response.masjids.find((m: any) => m.id === "masjidus-salam").locality).toBe("Ponvizha Nagar");
+  });
+
   it("updates only the edited Masjid after a Fajr time edit and publishes its date", () => {
     const { context } = loadScript();
     const timings = sheets.get("Prayer Timings")!, masjids = sheets.get("Masjids")!;
@@ -283,20 +295,16 @@ describe("Apps Script observation updates", () => {
     expect(response.masjids[0].prayers.find((prayer: any) => prayer.prayer === "isha")).toMatchObject({ adhan: "23:55", iqamah: "00:05" });
   });
 
-  it("warns on changes over 15 minutes and broad Maghrib-to-sunset differences", () => {
+  it("warns on prayer-time changes over 15 minutes", () => {
     const { context }=loadScript();
     context.doGet();
-    const timings=sheets.get("Prayer Timings")!,masjids=sheets.get("Masjids")!;
+    const timings=sheets.get("Prayer Timings")!;
     const row=timingData.findIndex((r)=>r[0]==="masjidus-salam")+1;
     timings.data[row-1][column(timings,"fajr_adhan")-1]="05:30";
     timings.data[row-1][column(timings,"fajr_iqamah")-1]="05:50";
-    if(masjids.data[0].length<17){const missing=["ishraq","sunrise","solar_noon","sunset"].slice(masjids.data[0].length-13);masjids.data[0].push(...missing);for(const item of masjids.data.slice(1))item.push(...missing.map(()=>""));}
-    const masjidRow=masjidData.findIndex((r)=>r[0]==="masjidus-salam")+1;
-    masjids.data[masjidRow-1][masjids.data[0].indexOf("sunset") ]="16:50";
     const response=JSON.parse(context.doGet().text);
     expect(response.sourceStale).toBe(false);
     expect(response.validationWarnings.some((warning:string)=>warning.includes("more than 15 minutes"))).toBe(true);
-    expect(response.validationWarnings.some((warning:string)=>warning.includes("Maghrib Adhan differs from the recorded local sunset"))).toBe(true);
   });
 
   it("does not update observation or timing-change timestamps for a fixed-metadata edit", () => {

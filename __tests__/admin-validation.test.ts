@@ -4,16 +4,17 @@ import { readFileSync } from "node:fs";
 
 const prayers=["fajr","dhuhr","asr","maghrib","isha","jumuah"];
 function fixture(){
-  const masjid:Record<string,string>={id:"new-masjid",name_en:"Masjid Test",name_ta:"",maps_name:"",affiliation:"",address:"",latitude:"10.98",longitude:"76.97",maps_url:"https://maps.google.com/?q=1",active:"TRUE",observed_on:"",source:"noticeboard_photo",notes:"",ishraq:"",sunrise:"",solar_noon:"",sunset:""};
+  const masjid:Record<string,string>={id:"new-masjid",name_en:"Masjid Test",name_ta:"",maps_name:"",affiliation:"",address:"",latitude:"10.98",longitude:"76.97",maps_url:"https://maps.google.com/?q=1",active:"TRUE",observed_on:"",source:"noticeboard_photo",notes:"",locality:""};
   const timing:Record<string,string>={masjid_id:"new-masjid",timing_pattern:"unknown",effective_from:"",updated_at:"",updated_by:"",notes:"",handwritten_prayers:"",unclear_prayers:""};
   for(const p of prayers){timing[p+"_adhan"]=p==="jumuah"?"12:45":"05:00";timing[p+"_iqamah"]=p==="jumuah"?"13:00":"05:20";timing[p+"_iqamah_type"]="fixed";timing[p+"_iqamah_offset_min"]="";timing[p+"_fixed"]="";timing[p+"_fixed_basis"]="";timing[p+"_fixed_checked_on"]="";}
   return {masjid,timing};
 }
 describe("admin sheet record validation",()=>{
   it("supports all Masjid headers and all 50 timing columns",()=>{
-    const m=readFileSync(new URL("../google-sheets/Masjids.csv",import.meta.url),"utf8").split(/\r?\n/)[0].replace(/^\uFEFF/,"").split(",");
+    const script=readFileSync(new URL("../google-sheets/Code.gs",import.meta.url),"utf8");
+    const m=[...script.match(/Masjids:\s*\[([^\]]+)\]/)![1].matchAll(/'([^']+)'/g)].map(x=>x[1]);
     const t=readFileSync(new URL("../google-sheets/Prayer_Timings.csv",import.meta.url),"utf8").split(/\r?\n/)[0].split(",");
-    expect(m).toHaveLength(17);expect(t).toHaveLength(50);
+    expect(m).toHaveLength(14);expect(m[13]).toBe("locality");expect(t).toHaveLength(50);
     const {masjid,timing}=fixture();expect(validateAdminRecord(masjid,timing,[])).toEqual([]);
   });
   it("validates six prayer categories and fixed metadata",()=>{

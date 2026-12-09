@@ -11,6 +11,7 @@ import type { Masjid } from "@/src/types/masjid";
 import { masjidName } from "@/src/lib/masjid-name";
 import { getDailyIqamahs } from "@/src/lib/scheduling";
 import { mapsDestination } from "@/src/lib/maps-destination";
+import { masjidIdentityLabel } from "@/src/lib/masjid-directory";
 
 export function ClientDetail({ masjid: initialMasjid }: { masjid: Masjid }) {
   const { timeFormat, language, masjids } = usePreferences();
@@ -44,9 +45,8 @@ export function ClientDetail({ masjid: initialMasjid }: { masjid: Masjid }) {
     <TimetableDataNotice className="mb-3 text-xs" />
     <div className="grid gap-5 lg:grid-cols-[minmax(300px,.78fr)_minmax(0,1.22fr)] lg:items-start">
       <section className="ink-card min-w-0 rounded-2xl p-5 sm:p-6 lg:sticky lg:top-4">
-        <h1 className={`whitespace-normal break-words font-semibold ${ta ? "font-tamil-text text-2xl" : "text-2xl"}`}>{masjidName(masjid, language)}</h1>
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1"><h1 className={`whitespace-normal break-words font-semibold ${ta ? "font-tamil-text text-2xl" : "text-2xl"}`}>{masjidName(masjid, language)}</h1><span className="identity-tag">{masjidIdentityLabel(masjid, language)}</span></div>
         {masjid.name_ta && <p className="mt-1 whitespace-normal break-words text-sm text-[var(--text-muted)]">{ta ? masjid.name_en : masjid.name_ta}</p>}
-        {masjid.affiliation && <p className="mt-2 text-xs uppercase tracking-wide text-[var(--text-muted)]">{masjid.affiliation}</p>}
         <p className="mt-4 text-sm text-[var(--text-muted)]">{masjid.address_ta || (ta ? "Address கிடைக்கவில்லை" : "Address not available")}</p>
         <div className="mt-4 flex flex-wrap gap-2">{destination ? <a href={destination.href} target="_blank" rel="noreferrer" className="min-h-11 rounded-lg bg-[var(--accent)] px-4 py-3 text-sm font-semibold text-[var(--bg)]">{destination.kind === "place" ? "Open in Google Maps" : "Directions"}</a> : <span className="ink-card rounded-lg px-4 py-3 text-xs text-[var(--text-muted)]">Location unavailable</span>}{report ? <a href={report} target="_blank" rel="noreferrer" className="ink-card min-h-11 rounded-lg px-4 py-3 text-sm">Report a change</a> : <span className="ink-card rounded-lg px-4 py-3 text-xs text-[var(--text-muted)]">Reporting unavailable</span>}</div>
         <div className="mt-4 border-t pt-3"><FreshnessLabel date={observed} /></div>

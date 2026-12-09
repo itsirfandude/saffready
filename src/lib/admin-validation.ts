@@ -33,7 +33,6 @@ export function validateAdminRecord(m: Record<string,string>, t: Record<string,s
     const value = key in m ? m[key] : t[key];
     if (value && !validDate(value)) add(key, "Must be a real date in YYYY-MM-DD format.");
   }
-  for (const key of ["ishraq","sunrise","solar_noon","sunset"]) if (m[key] && !time.test(m[key])) add(key, "Must use HH:mm.");
   if (t.timing_pattern && !["fixed","seasonal","variable","unknown"].includes(t.timing_pattern)) add("timing_pattern", "Choose fixed, seasonal, variable, or unknown.");
   for (const key of ["handwritten_prayers","unclear_prayers"]) if (t[key] && t[key].split(",").some(p=>!prayers.includes(p.trim() as typeof prayers[number]))) add(key, "Use comma-separated prayer keys: fajr, dhuhr, asr, maghrib, isha, jumuah.");
 
