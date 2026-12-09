@@ -10,6 +10,7 @@ import { getNextIqamah } from "@/src/lib/next-iqamah";
 import type { Masjid } from "@/src/types/masjid";
 import { masjidName } from "@/src/lib/masjid-name";
 import { getDailyIqamahs } from "@/src/lib/scheduling";
+import { mapsDestination } from "@/src/lib/maps-destination";
 
 export function ClientDetail({ masjid: initialMasjid }: { masjid: Masjid }) {
   const { timeFormat, language, masjids } = usePreferences();
@@ -22,9 +23,7 @@ export function ClientDetail({ masjid: initialMasjid }: { masjid: Masjid }) {
     ...daily.ongoing.map((item) => [item.prayer, "ongoing"] as const),
     ...daily.endingSoon.map((item) => [item.prayer, "ending-soon"] as const),
   ]);
-  const directions = masjid.lat !== null && masjid.lng !== null
-    ? `https://www.google.com/maps/dir/?api=1&destination=${masjid.lat},${masjid.lng}`
-    : (masjid.mapsUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(masjid.name_en + ", Coimbatore")}`);
+  const destination = mapsDestination(masjid);
   const phone = process.env.NEXT_PUBLIC_WHATSAPP;
   const report = phone ? `https://wa.me/${phone.replace(/\D/g, "")}?text=${encodeURIComponent(`${masjid.name_en} timing changed`)}` : null;
   const observed = masjid.observedOn || masjid.prayers.find((prayer) => prayer.observedOn)?.observedOn || null;
@@ -49,7 +48,7 @@ export function ClientDetail({ masjid: initialMasjid }: { masjid: Masjid }) {
         {masjid.name_ta && <p className="mt-1 whitespace-normal break-words text-sm text-[var(--text-muted)]">{ta ? masjid.name_en : masjid.name_ta}</p>}
         {masjid.affiliation && <p className="mt-2 text-xs uppercase tracking-wide text-[var(--text-muted)]">{masjid.affiliation}</p>}
         <p className="mt-4 text-sm text-[var(--text-muted)]">{masjid.address_ta || (ta ? "Address கிடைக்கவில்லை" : "Address not available")}</p>
-        <div className="mt-4 flex flex-wrap gap-2"><a href={directions} target="_blank" rel="noreferrer" className="min-h-11 rounded-lg bg-[var(--accent)] px-4 py-3 text-sm font-semibold text-[var(--bg)]">Directions</a>{report ? <a href={report} target="_blank" rel="noreferrer" className="ink-card min-h-11 rounded-lg px-4 py-3 text-sm">Report a change</a> : <span className="ink-card rounded-lg px-4 py-3 text-xs text-[var(--text-muted)]">Reporting unavailable</span>}</div>
+        <div className="mt-4 flex flex-wrap gap-2">{destination ? <a href={destination.href} target="_blank" rel="noreferrer" className="min-h-11 rounded-lg bg-[var(--accent)] px-4 py-3 text-sm font-semibold text-[var(--bg)]">{destination.kind === "place" ? "Open in Google Maps" : "Directions"}</a> : <span className="ink-card rounded-lg px-4 py-3 text-xs text-[var(--text-muted)]">Location unavailable</span>}{report ? <a href={report} target="_blank" rel="noreferrer" className="ink-card min-h-11 rounded-lg px-4 py-3 text-sm">Report a change</a> : <span className="ink-card rounded-lg px-4 py-3 text-xs text-[var(--text-muted)]">Reporting unavailable</span>}</div>
         <div className="mt-4 border-t pt-3"><FreshnessLabel date={observed} /></div>
       </section>
       <section className="min-w-0">

@@ -171,4 +171,13 @@ describe("masjid detail routes", () => {
     expect(englishHtml).toContain(gmNagar.name_ta);
     expect(englishHtml).toContain("5:05 AM");
   });
+
+  it("opens the supplied Maps place link instead of routing to a mismatched coordinate", () => {
+    const recent = { ...gmNagar, id: "masjidul-ihsaan-jih", name_en: "Masjidul Ihsaan", lat: 10.97741962, lng: 76.96398209, mapsUrl: "https://maps.app.goo.gl/EDoA7sKkWUS9k9KXA" };
+    usePreferencesMock.mockReturnValue({ ...preferences("en"), masjids: [recent] });
+    const html = renderToStaticMarkup(<ClientDetail masjid={recent} />);
+    expect(html).toContain('href="https://maps.app.goo.gl/EDoA7sKkWUS9k9KXA"');
+    expect(html).toContain("Open in Google Maps");
+    expect(html).not.toContain("destination=10.97741962,76.96398209");
+  });
 });
