@@ -89,6 +89,12 @@ function readAdminData_() {
   return { masjids:rawTable_(ss.getSheetByName(TABS.masjids)), timings:rawTable_(ss.getSheetByName(TABS.timings)), history:rawTable_(ss.getSheetByName(TABS.history)), dataset:buildDataset_() };
 }
 function rawTable_(sheet) { if(!sheet)throw new Error('Missing sheet tab.');const v=sheet.getDataRange().getDisplayValues();return {headers:v[0]||[],rows:v.slice(1).filter(r=>r.some(x=>x!==''))}; }
+function formatPrayerTimeCells_(sheet,row,headers) {
+  for(const prayer of PRAYERS)for(const field of ['adhan','iqamah']){
+    const column=headers.indexOf(prayer+'_'+field)+1;
+    if(column>0)sheet.getRange(row,column).setNumberFormat('HH:mm');
+  }
+}
 function saveAdminRecord_(input) {
   const lock=LockService.getDocumentLock();if(!lock.tryLock(10000))throw new Error('Sheet is busy. Retry the save.');
   try {
@@ -122,10 +128,14 @@ function saveAdminRecord_(input) {
         }
         if(timingVerified){tvals[27]=now.toISOString();tvals[28]=editor;}
         ts.getRange(ti+1,1,1,th.length).setValues([tvals]);
-      } else ts.appendRow(tvals);
+        formatPrayerTimeCells_(ts,ti+1,th);
+      } else {
+        ts.appendRow(tvals);
+        formatPrayerTimeCells_(ts,ts.getLastRow(),th);
+      }
       if(verified.length||timingVerified)history.appendRow([m.id,'','verification',existing[10]||'',Utilities.formatDate(now,'Asia/Kolkata','yyyy-MM-dd'),now,editor,'Admin panel save']);
     } else {
-      ms.appendRow(mvals);tvals[27]=now.toISOString();tvals[28]=editor;ts.appendRow(tvals);
+      ms.appendRow(mvals);tvals[27]=now.toISOString();tvals[28]=editor;ts.appendRow(tvals);formatPrayerTimeCells_(ts,ts.getLastRow(),th);
     }
     const settings=ss.getSheetByName(TABS.settings),sv=settings.getDataRange().getDisplayValues();
     const vi=sv.findIndex(r=>r[0]==='data_version'),pi=sv.findIndex(r=>r[0]==='last_published_at');
