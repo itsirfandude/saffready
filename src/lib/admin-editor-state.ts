@@ -1,5 +1,29 @@
 export type AdminDraft = { masjid: Record<string, string>; timing: Record<string, string> };
 
+const prayers = ["fajr", "dhuhr", "asr", "maghrib", "isha", "jumuah"];
+const scheduleFields = ["adhan", "iqamah", "iqamah_type", "iqamah_offset_min"];
+
+/** Copies schedule values into a local draft without copying confirmations or provenance. */
+export function copyPrayerSchedule(
+  target: Record<string, string>,
+  source: Record<string, string>,
+) {
+  const next = { ...target };
+  for (const prayer of prayers) {
+    for (const field of scheduleFields) {
+      const key = `${prayer}_${field}`;
+      next[key] = source[key] || "";
+    }
+  }
+  next.timing_pattern = source.timing_pattern || "unknown";
+  return next;
+}
+
+/** New Masjids have no server timing row yet; the draft ID links the two rows on save. */
+export function linkTimingDraftToMasjid(masjid: Record<string, string>, timing: Record<string, string>) {
+  return { ...timing, masjid_id: masjid.id || "" };
+}
+
 export function closeAdminEditor(dirty: boolean) {
   return { editorOpen: false, reviewOpen: false, dirty } as const;
 }

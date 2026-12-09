@@ -98,6 +98,7 @@ function saveAdminRecord_(input) {
     if(!m||!t||!m.id||String(m.id)!==String(t.masjid_id))throw new Error('Masjid ID and matching timing row are required.');
     const mRows=ms.getDataRange().getDisplayValues(),tRows=ts.getDataRange().getDisplayValues();
     const mi=mRows.findIndex((r,i)=>i>0&&r[0]===String(m.id)),ti=tRows.findIndex((r,i)=>i>0&&r[0]===String(m.id));
+    if(tRows.slice(1).filter(r=>r[0]===String(m.id)).length>1)throw new Error('Duplicate timing rows for Masjid ID. Resolve the duplicate before retrying.');
     const existing=mi>0?mRows[mi]:null;
     if(input.expectedMasjid!==null && input.expectedMasjid!==undefined && (!existing || JSON.stringify(existing)!==JSON.stringify(input.expectedMasjid)))throw new Error('STALE_EDIT: Masjid details changed in Sheets after you opened this record. Reload before saving.');
     if(input.expectedTiming!==null && input.expectedTiming!==undefined && (ti<1 || JSON.stringify(tRows[ti])!==JSON.stringify(input.expectedTiming)))throw new Error('STALE_EDIT: Prayer timings changed in Sheets after you opened this record. Reload before saving.');
