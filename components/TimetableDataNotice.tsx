@@ -7,8 +7,8 @@ export function offlineTimetableNotice(offline: boolean, dataSource: string, lan
   if (!offline) return null;
   const usingSaved = dataSource === "cached" || dataSource === "live" || dataSource === "source-stale";
   return language === "ta"
-    ? usingSaved ? "இணையமில்லை · சேமித்த நேரங்கள்" : "இணையமில்லை · அடிப்படை நேரங்கள்"
-    : usingSaved ? "Offline · showing saved timetable" : "Offline · using built-in timetable";
+    ? usingSaved ? "Saff இணையமில்லை · சேமித்த நேரங்களைக் காட்டுகிறது" : "Saff இணையமில்லை · அடிப்படை நேரங்களைக் காட்டுகிறது"
+    : usingSaved ? "Saff offline · showing saved timetable" : "Saff offline · using built-in timetable";
 }
 
 export function TimetableDataNotice({ className = "" }: { className?: string }) {

@@ -2,10 +2,10 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "SaffReady · Find your next Jamaat.",
-    short_name: "SaffReady",
+    name: "Saff · Find your next Jamaat.",
+    short_name: "Saff",
     id: "/",
-    description: "Find your next Jamaat across Coimbatore.",
+    description: "Find prayer times and nearby masjids across Coimbatore with Saff.",
     start_url: "/",
     scope: "/",
     display: "standalone",

@@ -14,9 +14,9 @@ export function AppHeader() {
   const ta = language === "ta";
   return <>
     <header className="flex items-center justify-between gap-2 py-3 sm:gap-3 sm:py-4">
-      <div className="min-w-0"><h1 className="text-xl font-semibold leading-tight">SaffReady</h1><p className="truncate text-xs tracking-wide text-[var(--text-muted)]">{ta ? "உங்கள் அடுத்த Jamaat-ஐ கண்டறியுங்கள்" : "Find your next Jamaat."}</p></div>
+      <div className="min-w-0"><h1 className="text-xl font-semibold leading-tight">Saff</h1><p className="truncate text-xs tracking-wide text-[var(--text-muted)]">{ta ? "உங்கள் அடுத்த Jamaat-ஐ கண்டறியுங்கள்" : "Find your next Jamaat."}</p></div>
       <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-        {state === "available" || state === "prompting" ? <button type="button" disabled={state === "prompting"} onClick={() => void install()} className="ink-card min-h-11 rounded-full px-3 text-xs font-semibold text-[var(--accent)] disabled:opacity-60" aria-label={ta ? "SaffReady செயலியை நிறுவு" : "Install SaffReady app"}>
+        {state === "available" || state === "prompting" ? <button type="button" disabled={state === "prompting"} onClick={() => void install()} className="ink-card min-h-11 rounded-full px-3 text-xs font-semibold text-[var(--accent)] disabled:opacity-60" aria-label={ta ? "Saff செயலியை நிறுவு" : "Install Saff app"}>
           {state === "prompting" ? (ta ? "திறக்கிறது…" : "Opening…") : (ta ? "நிறுவு" : "Install")}
         </button> : null}
         <div className="ink-card flex min-h-11 items-center rounded-full px-1 text-xs"><button aria-pressed={ta} onClick={() => setLanguage("ta")} className={`min-h-9 rounded-full px-2 ${ta ? "bg-[var(--accent)] text-[var(--bg)]" : ""}`}>தமிழ்</button><span className="text-[var(--text-muted)]">|</span><button aria-pressed={!ta} onClick={() => setLanguage("en")} className={`min-h-9 rounded-full px-2 ${!ta ? "bg-[var(--accent)] text-[var(--bg)]" : ""}`}>EN</button></div>

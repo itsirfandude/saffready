@@ -34,7 +34,28 @@ const amiri = localFont({
   preload: true,
 });
 
-export const metadata: Metadata = { title: "SaffReady · Find your next Jamaat.", description: "Find your next Jamaat across Coimbatore masjids.", manifest: "/manifest.webmanifest", icons: { apple: "/apple-touch-icon.png" }, appleWebApp: { capable: true, statusBarStyle: "default", title: "SaffReady" } };
+export const metadata: Metadata = {
+  metadataBase: new URL("https://saffready.vercel.app"),
+  title: "Saff · Find your next Jamaat.",
+  description: "Find prayer times and nearby masjids across Coimbatore with Saff.",
+  manifest: "/manifest.webmanifest",
+  icons: { apple: "/apple-touch-icon.png" },
+  appleWebApp: { capable: true, statusBarStyle: "default", title: "Saff" },
+  openGraph: {
+    type: "website",
+    url: "https://saffready.vercel.app",
+    siteName: "Saff",
+    title: "Saff · Find your next Jamaat.",
+    description: "Find prayer times and nearby masjids across Coimbatore with Saff.",
+    images: [{ url: "/icons/icon-512x512.png", width: 512, height: 512, alt: "Saff mihrab and worshippers icon" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Saff · Find your next Jamaat.",
+    description: "Find prayer times and nearby masjids across Coimbatore with Saff.",
+    images: [{ url: "/icons/icon-512x512.png", alt: "Saff mihrab and worshippers icon" }],
+  },
+};
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#050505" };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

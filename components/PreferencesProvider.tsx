@@ -60,7 +60,7 @@ export function PreferencesProvider({ children }: { children: React.ReactNode })
       || Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
     const logPwaStatus = (details: Record<string, unknown> = {}) => {
       if (!isDevelopment) return;
-      console.info("[SaffReady PWA diagnostics]", {
+      console.info("[Saff PWA diagnostics]", {
         serviceWorkerSupported: "serviceWorker" in navigator,
         controlled: "serviceWorker" in navigator && Boolean(navigator.serviceWorker.controller),
         beforeInstallPromptFired,
@@ -110,7 +110,7 @@ export function PreferencesProvider({ children }: { children: React.ReactNode })
       });
       logPwaStatus({ event: "initial" });
     } else {
-      if ("serviceWorker" in navigator) void registerSaffReadyServiceWorker(navigator.serviceWorker, (error) => console.warn("SaffReady service worker registration failed.", error));
+      if ("serviceWorker" in navigator) void registerSaffReadyServiceWorker(navigator.serviceWorker, (error) => console.warn("Saff service worker registration failed.", error));
       logPwaStatus({ event: "initial" });
     }
     return () => {

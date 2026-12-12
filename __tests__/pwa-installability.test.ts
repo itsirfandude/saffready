@@ -11,12 +11,13 @@ function pngSize(path: string) {
   return { width: buffer.readUInt32BE(16), height: buffer.readUInt32BE(20) };
 }
 
-describe("SaffReady PWA assets and manifest", () => {
+describe("Saff PWA assets and manifest", () => {
   it("has the required standalone manifest fields and explicit root scope", () => {
     const value = manifest();
     expect(value).toMatchObject({
-      name: "SaffReady · Find your next Jamaat.",
-      short_name: "SaffReady",
+      name: "Saff · Find your next Jamaat.",
+      short_name: "Saff",
+      description: "Find prayer times and nearby masjids across Coimbatore with Saff.",
       id: "/",
       start_url: "/",
       scope: "/",
@@ -45,6 +46,7 @@ describe("SaffReady PWA assets and manifest", () => {
 
   it("keeps the arch artwork centered inside the Android maskable safe area", () => {
     const svg = readFileSync(resolve(root, "public/icons/saffready-master.svg"), "utf8");
+    expect(svg).toContain('aria-label="Saff mihrab arch with a row of worshippers"');
     expect(svg).toContain("#050505");
     expect(svg).toContain("#D4AF37");
     expect(svg).toContain("M139 364V236a117 117 0 0 1 234 0v128");
@@ -62,5 +64,14 @@ describe("SaffReady PWA assets and manifest", () => {
     expect(layout).toContain('themeColor: "#050505"');
     expect(layout).toContain("colors[theme] || colors.classic");
     expect(layout).toContain('icons: { apple: "/apple-touch-icon.png" }');
+  });
+
+  it("sets Saff browser and social metadata on the verified hosted origin", () => {
+    const layout = readFileSync(resolve(root, "app/layout.tsx"), "utf8");
+    expect(layout).toContain('metadataBase: new URL("https://saffready.vercel.app")');
+    expect(layout).toContain('title: "Saff · Find your next Jamaat."');
+    expect(layout).toContain('siteName: "Saff"');
+    expect(layout).toContain('card: "summary_large_image"');
+    expect(layout).toContain('url: "https://saffready.vercel.app"');
   });
 });

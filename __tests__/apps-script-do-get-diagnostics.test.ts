@@ -52,7 +52,7 @@ describe('Apps Script doGet diagnostics', () => {
   ])('logs a safe stage and category when %s fails', (failAt, stage, category) => {
     const { response, logs } = runDoGet(failAt);
 
-    expect(logs).toEqual([`SaffReady publisher failure stage=${stage} category=${category}`]);
+    expect(logs).toEqual([`Saff publisher failure stage=${stage} category=${category}`]);
     expect(logs.join(' ')).not.toContain('SECRET_VALUE_MUST_NOT_BE_LOGGED');
     expect(response).toMatchObject({
       version: failAt === 'response construction' ? '18' : '17',

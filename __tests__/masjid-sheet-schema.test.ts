@@ -22,6 +22,7 @@ describe("Masjids spreadsheet schema", () => {
     if (!generatorHeaders) throw new Error("Could not find workbook generator Masjids headers");
     const parsedGeneratorHeaders = [...generatorHeaders.matchAll(/'([^']+)'/g)].map((item) => item[1]);
     const workbookHeaders = JSON.parse(execFileSync("python3", ["-c", "import json; from openpyxl import load_workbook; print(json.dumps(list(load_workbook('google-sheets/SaffReady_Timetable.xlsx', read_only=True, data_only=True)['Masjids'].values)[0]))"], { encoding: "utf8" }));
+    const workbookTitle = execFileSync("python3", ["-c", "from openpyxl import load_workbook; print(load_workbook('google-sheets/SaffReady_Timetable.xlsx', read_only=True, data_only=True)['Read Me']['A1'].value)"], { encoding: "utf8" }).trim();
 
     for (const headers of [parsedGeneratorHeaders, appsScriptMasjidHeaders()]) {
       expect(headers).toEqual(expected);
@@ -30,5 +31,6 @@ describe("Masjids spreadsheet schema", () => {
     expect(generator).not.toMatch(/'ishraq'|'sunrise'|'solar_noon'|'sunset'/);
     expect(readFileSync("google-sheets/Code.gs", "utf8")).not.toMatch(/'ishraq'|'sunrise'|'solar_noon'|'sunset'/);
     expect(workbookHeaders).toEqual(existingWorkbookHeaders);
+    expect(workbookTitle).toBe("Saff timetable workbook");
   });
 });

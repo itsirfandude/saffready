@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { registerSaffReadyServiceWorker } from "@/src/lib/service-worker-registration";
 
-describe("SaffReady service worker registration", () => {
+describe("Saff service worker registration", () => {
   it("registers the root-scoped worker used by the PWA", async () => {
     const registration = {} as ServiceWorkerRegistration;
     const register = vi.fn().mockResolvedValue(registration);

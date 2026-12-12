@@ -61,7 +61,7 @@ function runSave(existing: boolean) {
   sheets["Prayer Timings"] = new Sheet([required["Prayer Timings"], ...(existing ? [toRow(required["Prayer Timings"], timingRow)] : [])], "Prayer Timings");
   sheets["Timing History"] = new Sheet([required["Timing History"]], "Timing History");
   sheets.Settings = new Sheet([required.Settings, ["data_version", "1"], ["last_published_at", ""], ["timezone", "Asia/Kolkata"]], "Settings");
-  const input = { masjid: masjidRow, timing: timingRow, expectedMasjid: null, expectedTiming: null, expectedUpdatedAt: null, editor: "SaffReady Admin" };
+  const input = { masjid: masjidRow, timing: timingRow, expectedMasjid: null, expectedTiming: null, expectedUpdatedAt: null, editor: "Saff Admin" };
   if (existing) input.timing.fajr_adhan = "05:20";
   context.saveAdminRecord_({ ...input, action: "save" });
   return { context, sheets, id };

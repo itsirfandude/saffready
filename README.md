@@ -1,8 +1,10 @@
-# SaffReady
+# Saff
 
 **Find your next Jamaat.**
 
-SaffReady is a Tamil-first directory and prayer-time PWA for 15 Coimbatore masjids. The warm paper and dark themes, all six original theme tokens, and locally bundled Noto Sans Tamil, Inter and Amiri fonts are retained.
+Saff is a Tamil-first directory and prayer-time PWA for 15 Coimbatore masjids. The warm paper and dark themes, all six original theme tokens, and locally bundled Noto Sans Tamil, Inter and Amiri fonts are retained.
+
+The public product name is **Saff** and the website remains [saffready.vercel.app](https://saffready.vercel.app). The Vercel project remains `saffready`; this rebrand does not change hosting or deployment configuration. The existing gold mihrab and worshipper icon artwork is retained with Saff accessibility text. The web PWA has no separate native splash-screen artwork.
 
 ## Local development
 
@@ -19,13 +21,13 @@ The spreadsheet schema test and workbook generator require Python 3.13 with `ope
 
 ## Timetable source and phone editing
 
-The live Apps Script feed is the timetable source of truth; the bundled `data/masjids.json` snapshot is the build/startup/offline fallback. Before its first sync, that file is a legacy array combined with metadata and additions in `src/lib/data.ts`. After sync, it stores the complete publisher envelope, including publisher version and `publishedAt`, and the loader uses its `masjids` unchanged. For live edits without a SaffReady deployment, configure a private Google spreadsheet and its read-only Apps Script publisher using [`google-sheets/SETUP.md`](google-sheets/SETUP.md) and [`google-sheets/Code.gs`](google-sheets/Code.gs).
+The live Apps Script feed is the timetable source of truth; the bundled `data/masjids.json` snapshot is the build/startup/offline fallback. Before its first sync, that file is a legacy array combined with metadata and additions in `src/lib/data.ts`. After sync, it stores the complete publisher envelope, including publisher version and `publishedAt`, and the loader uses its `masjids` unchanged. For live edits without a Saff deployment, configure a private Google spreadsheet and its read-only Apps Script publisher using [`google-sheets/SETUP.md`](google-sheets/SETUP.md) and [`google-sheets/Code.gs`](google-sheets/Code.gs).
 
-Add the Apps Script deployment URL to the hosting environment as `SHEETS_JSON_URL`. The browser calls SaffReady's same-origin `/api/timetable` route; no edit credentials or spreadsheet link is sent to the browser. The API reads a complete valid dataset, and the client retains the most recent successful response for offline use. The browser requests refresh on load, every minute, on reconnection, and when foregrounded; the server caches the publisher response for five minutes. If the published sheet is incomplete or malformed, Apps Script returns its last valid snapshot; if the source is unavailable, SaffReady marks cached data stale.
+Add the Apps Script deployment URL to the hosting environment as `SHEETS_JSON_URL`. The browser calls Saff's same-origin `/api/timetable` route; no edit credentials or spreadsheet link is sent to the browser. The API reads a complete valid dataset, and the client retains the most recent successful response for offline use. The browser requests refresh on load, every minute, on reconnection, and when foregrounded; the server caches the publisher response for five minutes. If the published sheet is incomplete or malformed, Apps Script returns its last valid snapshot; if the source is unavailable, Saff marks cached data stale.
 
 The sheet is private. Deploy Apps Script as **execute as me** and permit access to **anyone** only for the read-only web app output. The public `doGet` returns timetable data; authenticated admin writes use the separate token-gated `doPost`. A one-minute timing edit is published by the Apps Script edit trigger and does not require a Vercel deployment.
 
-To refresh the bundled fallback from the existing Apps Script `/exec` URL, set `SHEETS_JSON_URL` in your local environment and run `npm run sync:timetable`. The command validates the entire response with SaffReady's timetable validator, rejects stale feeds, and writes via a same-directory temporary file and atomic rename. It refuses to replace a newer numeric publisher version. A network, JSON, validation, stale-feed, or write failure leaves the current fallback untouched. Review the resulting `data/masjids.json` diff as ordinary source data; synchronization never commits, pushes, or deploys.
+To refresh the bundled fallback from the existing Apps Script `/exec` URL, set `SHEETS_JSON_URL` in your local environment and run `npm run sync:timetable`. The command validates the entire response with Saff's timetable validator, rejects stale feeds, and writes via a same-directory temporary file and atomic rename. It refuses to replace a newer numeric publisher version. A network, JSON, validation, stale-feed, or write failure leaves the current fallback untouched. Review the resulting `data/masjids.json` diff as ordinary source data; synchronization never commits, pushes, or deploys.
 
 ## Environment configuration
 

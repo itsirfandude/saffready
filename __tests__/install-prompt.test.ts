@@ -113,7 +113,7 @@ describe("install prompt lifecycle", () => {
   it("renders iOS install guidance in settings", async () => {
     const source = await readInstallSettings();
     expect(source).toContain("In Safari, tap Share, then choose Add to Home Screen.");
-    expect(source).toContain("Open SaffReady in Safari, then tap Share → Add to Home Screen.");
+    expect(source).toContain("Open Saff in Safari, then tap Share → Add to Home Screen.");
   });
 
   it("keeps the Settings install entry visible before beforeinstallprompt fires", () => {
@@ -122,12 +122,12 @@ describe("install prompt lifecycle", () => {
     expect(markup).toContain('id="install-app-heading"');
     expect(markup).toContain("செயலியை நிறுவு");
     expect(markup).toContain('role="note"');
-    expect(markup).toContain("SaffReady-ஐ");
+    expect(markup).toContain("Saff-ஐ");
   });
 
   it("shows a compact theme-aware header install action only when native install is available", () => {
     const markup = renderToStaticMarkup(createElement(InstallPromptContext.Provider, { value: { state: "available", platform: "android-chrome", install: async () => {} } }, createElement(AppHeader)));
-    expect(markup).toContain('aria-label="SaffReady செயலியை நிறுவு"');
+    expect(markup).toContain('aria-label="Saff செயலியை நிறுவு"');
     expect(markup).toContain("text-[var(--accent)]");
     expect(markup).toContain("min-h-11");
     expect(markup).not.toContain("sm:hidden");

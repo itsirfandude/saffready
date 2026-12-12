@@ -13,8 +13,8 @@ export function InstallAppSettings() {
       ? "Safari-யில் பகிர் பொத்தானைத் தட்டி, ‘முகப்புத் திரையில் சேர்’ என்பதைத் தேர்ந்தெடுக்கவும்."
       : "In Safari, tap Share, then choose Add to Home Screen.";
     if (platform === "ios-other") return ta
-      ? "SaffReady-ஐ Safari-யில் திறந்து, பகிர் → முகப்புத் திரையில் சேர் என்பதைத் தேர்ந்தெடுக்கவும்."
-      : "Open SaffReady in Safari, then tap Share → Add to Home Screen.";
+      ? "Saff-ஐ Safari-யில் திறந்து, பகிர் → முகப்புத் திரையில் சேர் என்பதைத் தேர்ந்தெடுக்கவும்."
+      : "Open Saff in Safari, then tap Share → Add to Home Screen.";
     if (platform === "android-chrome") return ta
       ? "Chrome-ல் ⋮ பட்டியைத் திறந்து ‘செயலியை நிறுவு’ என்பதைத் தேர்ந்தெடுக்கவும். அது இல்லாவிட்டால் ‘முகப்புத் திரையில் சேர்’ என்பதைப் பார்க்கவும்; அந்த விருப்பம் உலாவி குறுக்குவழியாக இருக்கலாம்."
       : "In Chrome, open ⋮ and choose Install app. If only Add to Home Screen is offered, it may create a browser shortcut rather than an installed app.";
@@ -25,13 +25,13 @@ export function InstallAppSettings() {
       ? "உலாவி பட்டியைத் திறந்து ‘Install’ அல்லது ‘Add to Home Screen’ என்பதைப் பார்க்கவும். முகப்புத் திரை விருப்பம் குறுக்குவழியாக இருக்கலாம்."
       : "Open the browser menu and look for Install or Add to Home Screen. Add to Home Screen may create a shortcut rather than an installed app.";
     return ta
-      ? "உலாவி பட்டியில் Install விருப்பம் இருந்தால் அதைப் பயன்படுத்தவும். இல்லையெனில் SaffReady-ஐ இந்த உலாவியில் தொடர்ந்து பயன்படுத்தலாம்."
-      : "Use the browser’s Install option if it provides one. Otherwise, keep using SaffReady in this browser.";
+      ? "உலாவி பட்டியில் Install விருப்பம் இருந்தால் அதைப் பயன்படுத்தவும். இல்லையெனில் Saff-ஐ இந்த உலாவியில் தொடர்ந்து பயன்படுத்தலாம்."
+      : "Use the browser’s Install option if it provides one. Otherwise, keep using Saff in this browser.";
   })();
 
   return <section className="mt-7" aria-labelledby="install-app-heading">
     <h3 id="install-app-heading" className="mb-2 font-semibold">{ta ? "செயலியை நிறுவு" : "Install app"}</h3>
-    {state === "installed" || platform === "installed" ? <p className="text-sm text-[var(--text-muted)]" role="status">{ta ? "SaffReady நிறுவப்பட்டுள்ளது." : "SaffReady is installed and running as an app."}</p>
+    {state === "installed" || platform === "installed" ? <p className="text-sm text-[var(--text-muted)]" role="status">{ta ? "Saff நிறுவப்பட்டுள்ளது." : "Saff is installed and running as an app."}</p>
       : state === "available" || state === "prompting" ? <button type="button" disabled={state === "prompting"} onClick={() => void install()} className="min-h-11 rounded-lg bg-[var(--accent)] px-4 font-semibold text-[var(--bg)] disabled:opacity-60">
         {state === "prompting" ? (ta ? "திறக்கிறது…" : "Opening…") : (ta ? "செயலியை நிறுவு" : "Install App")}
       </button>

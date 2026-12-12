@@ -59,7 +59,7 @@ export async function POST(request: Request) {
       if(otherActive===0)issues.push("active: At least one Masjid must remain active for the public timetable.");
     }
     if(issues.length)return NextResponse.json({error:issues.join("\n"),fields:issues},{status:422});
-    const result=await callPublisher({...body,action:"save",editor:"SaffReady Admin"});
+    const result=await callPublisher({...body,action:"save",editor:"Saff Admin"});
     try {
       const publication=await callPublisher({action:"publish"});
       const response=await fetch(process.env.SHEETS_JSON_URL!,{cache:"no-store",redirect:"follow"});const feed=await readPublisherJson(response,"GET");

@@ -1,4 +1,4 @@
-// SaffReady read-only JSON publisher. Bind this project to the private timetable spreadsheet.
+// Saff read-only JSON publisher. Bind this project to the private timetable spreadsheet.
 const TABS = { masjids: 'Masjids', timings: 'Prayer Timings', history: 'Timing History', settings: 'Settings' };
 const PRAYERS=['fajr','dhuhr','asr','maghrib','isha','jumuah'];
 const REQUIRED = {
@@ -43,8 +43,8 @@ function initializeSchema() {
     timings.getRange(2,fixed,500,1).setDataValidation(SpreadsheetApp.newDataValidation().requireFormulaSatisfied('=OR('+fixedLetter+'2="",UPPER(TO_TEXT('+fixedLetter+'2))="TRUE",UPPER(TO_TEXT('+fixedLetter+'2))="FALSE")').setAllowInvalid(false).setHelpText('Use TRUE, FALSE, or leave blank when not verified.').build());
     timings.getRange(2,checked,500,1).setNumberFormat('@').setDataValidation(SpreadsheetApp.newDataValidation().requireFormulaSatisfied('=OR('+checkedLetter+'2="",REGEXMATCH(TO_TEXT('+checkedLetter+'2),"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"))').setAllowInvalid(false).setHelpText('Use YYYY-MM-DD or leave blank until verified.').build());
   }
-  const history=ss.getSheetByName(TABS.history); history.protect().setDescription('Append-only SaffReady timing history');
-  settings.protect().setDescription('SaffReady schema and publication metadata');
+  const history=ss.getSheetByName(TABS.history); history.protect().setDescription('Append-only Saff timing history');
+  settings.protect().setDescription('Saff schema and publication metadata');
   timings.getRange('AB:AC').protect().setDescription('Updated timestamp and editor are maintained by the on-edit script');
   return 'Schema initialized. Add each active masjid and its matching timing row before deploying.';
 }
@@ -61,7 +61,7 @@ function doGet() {
     return json_({...dataset,sourceStale:false});
   } catch (err) {
     // Log only the failed operation and a stable category, never exception text.
-    console.error('SaffReady publisher failure stage=' + stage + ' category=' + safePublisherErrorCategory_(stage,err));
+    console.error('Saff publisher failure stage=' + stage + ' category=' + safePublisherErrorCategory_(stage,err));
     const previous = props.getProperty('LAST_VALID_DATASET');
     if (previous) return json_({...JSON.parse(previous),sourceStale:true});
     return json_({ error: 'Timetable validation failed', version: null, masjids: [] });
@@ -189,7 +189,7 @@ function installTimingTrigger() {
   return 'Owner-authorized on-edit trigger installed.';
 }
 function onOpen() {
-  SpreadsheetApp.getUi().createMenu('SaffReady Admin')
+  SpreadsheetApp.getUi().createMenu('Saff Admin')
     .addItem('Verify unchanged timetable…', 'promptUnchangedVerification_')
     .addToUi();
 }
@@ -299,7 +299,7 @@ function buildDataset_() {
     return { id:String(m.id), name_en:String(m.name_en), name_ta:m.name_ta || null, mapsName:m.maps_name || null, affiliation:m.affiliation || null, locality:m.locality || null, address_ta:m.address || null, lat,lng,mapsUrl:m.maps_url || null, active:true, observedOn:m.observed_on || null, source:m.source || 'noticeboard_photo', notes:m.notes || null, timingPattern:pattern, updatedAt:t.updated_at || null, prayers };
   });
   if (masjids.length !== activeRows.length) throw new Error('Dataset record count mismatch.');
-  warnings.forEach(w=>console.warn('SaffReady publisher warning: '+w));
+  warnings.forEach(w=>console.warn('Saff publisher warning: '+w));
   return { version:setting.data_version || '1', publishedAt:setting.last_published_at || new Date().toISOString(), timezone:setting.timezone || 'Asia/Kolkata', masjids, validationWarnings:warnings };
 }
 function requiredTime_(value, label, field) { const v=String(value || '').trim(); if (!TIME.test(v)) invalidValue_(label,field||'time',v,'a required 24-hour HH:mm time'); return v; }

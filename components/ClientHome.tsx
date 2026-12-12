@@ -183,7 +183,7 @@ export function ClientHome() {
     </section>
     <footer className="mt-8 border-t pt-4 text-center text-xs leading-6 text-[var(--text-muted)]">
       {ta ? "Community prayer times · noticeboard தகவல்கள்" : "Community prayer times · Noticeboard sources"}<br />
-      {ta ? "உங்கள் அடுத்த Jamaat-ஐ கண்டறியுங்கள்." : "SaffReady — Find your next Jamaat."}
+      {ta ? "உங்கள் அடுத்த Jamaat-ஐ கண்டறியுங்கள்." : "Saff — Find your next Jamaat."}
       <p className="mt-1"><a href="https://open-meteo.com/" target="_blank" rel="noreferrer" className="underline decoration-[var(--border)] underline-offset-2">{copy("weatherAttribution", language)}</a></p>
       {QURAN_APP_PROMOTION.enabled && QURAN_APP_PROMOTION.url && <p className="mt-2"><span>{ta ? QURAN_APP_PROMOTION.tamilTitle : QURAN_APP_PROMOTION.englishTitle}</span><br /><a className="underline decoration-[var(--border)] underline-offset-2" href={QURAN_APP_PROMOTION.url}>{ta ? QURAN_APP_PROMOTION.tamilLink : QURAN_APP_PROMOTION.englishLink}</a></p>}
     </footer>

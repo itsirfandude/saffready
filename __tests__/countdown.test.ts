@@ -22,7 +22,7 @@ describe("minute countdown presentation", () => {
 
   it("shows cached-data language only while actually offline", () => {
     expect(offlineTimetableNotice(false, "cached", "en")).toBeNull();
-    expect(offlineTimetableNotice(true, "cached", "en")).toBe("Offline · showing saved timetable");
-    expect(offlineTimetableNotice(true, "bundled", "en")).toBe("Offline · using built-in timetable");
+    expect(offlineTimetableNotice(true, "cached", "en")).toBe("Saff offline · showing saved timetable");
+    expect(offlineTimetableNotice(true, "bundled", "en")).toBe("Saff offline · using built-in timetable");
   });
 });
