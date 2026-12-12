@@ -33,6 +33,7 @@ To refresh the bundled fallback from the existing Apps Script `/exec` URL, set `
 - `SHEETS_ADMIN_TOKEN`: required for admin Sheet reads/writes; must match the Apps Script `ADMIN_API_TOKEN` Script Property. Server-side secret.
 - `ADMIN_PASSWORD`: required to sign in at `/admin`. Server-side secret.
 - `ADMIN_SESSION_SECRET`: required for signed admin sessions; at least 32 characters. Server-side secret.
+- `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`: required for admin authentication in production. Provision a shared Upstash Redis database; the app uses it for atomic login throttling and session revocation. Requests fail closed with 503 if the shared store is missing or unavailable. Never expose either value to the browser.
 - `SHEETS_SYNC_TIMEOUT_MS`: optional timeout for the build-time and manual snapshot sync, integer from 1 to 120000; defaults to 10000.
 - `COIMBATORE_LATITUDE` and `COIMBATORE_LONGITUDE`: optional fixed weather service-area coordinates; default to 10.9940, 76.9660. No browser location permission is used for weather.
 - `NEXT_PUBLIC_WHATSAPP`: optional public report-a-change number, digits with country code.
@@ -48,12 +49,18 @@ The Phase 0 ESLint setup reports existing `any`/unused-variable findings and cur
 |---|---|
 | `GET /api/timetable` | Same-origin public JSON feed. Returns the validated timetable publisher envelope with `masjids`, `publishedAt`, and `sourceStale`; falls back to the bundled snapshot and marks it stale when the live publisher is unavailable. Responses use `Cache-Control: no-store`. |
 | `GET /api/weather` | Same-origin proxy to Open-Meteo for fixed service-area current weather and daily sunrise/sunset. Returns source metadata and `fetchedAt`; failures return 503. The endpoint and upstream fetch revalidate every 300 seconds; response cache control is `s-maxage=300, stale-while-revalidate=600`. |
-| `POST /api/admin/login` | Accepts `{ "password": "…" }`; sets the signed, HTTP-only admin cookie on success. Invalid passwords return 401; missing auth configuration returns 503. |
-| `GET /api/admin` | Requires a valid admin cookie. Reads editor tables from Apps Script; returns 401 when unauthenticated and 502 on publisher errors. Response is `no-store`. |
-| `POST /api/admin` | Requires a valid admin cookie. Accepts `{ action: "save", … }` or `{ action: "publish" }`; validates edits, rejects stale records, and reports save and publication verification separately. |
-| `POST /api/admin/logout` | Clears the admin cookie. |
+| `POST /api/admin/login` | Requires an exact same-origin `Origin` and accepts `{ "password": "…" }`; sets a rotated signed, HTTP-only admin cookie on success. Invalid credentials return 401, throttling returns 429 with `Retry-After`, and auth-store/configuration failure returns 503. |
+| `GET /api/admin` | Requires a valid, unexpired, unrevoked admin cookie. Reads editor tables from Apps Script; returns 401 when unauthenticated, 503 when auth status is unavailable, and 502 on publisher errors. Response is `no-store`. |
+| `POST /api/admin` | Requires exact same-origin `Origin` and a valid admin cookie. Accepts `{ action: "save", … }` or `{ action: "publish" }`; validates edits, rejects stale records, and reports save and publication verification separately. |
+| `POST /api/admin/logout` | Requires exact same-origin `Origin`, revokes the current session in shared Redis, and clears the cookie. |
 
 The Next.js process remains required: the current app uses route handlers, server-side timetable loading, and cookie-backed admin access. Deploy it as a server application on Vercel; do not enable Next.js static export.
+
+### Admin security operations
+
+Admin login permits five attempts per source address, refilling one attempt every 30 seconds using an atomic Redis token bucket. Vercel's `x-vercel-forwarded-for` address is preferred; configure trusted proxy headers if deploying elsewhere and ensure the edge proxy overwrites forwarded client IP headers. No local memory fallback is used. Signed sessions expire after 12 hours; successful re-login rotates the cookie and revokes the previous session, and logout revokes the current session. Cookie authentication is browser-only and all browser mutations require the exact request origin. A future Capacitor app should use a separate short-lived OAuth/OIDC authorization-code flow with PKCE and bearer tokens, with an explicit API audience and scopes; do not relax browser Origin checks or add a permissive Origin allowlist.
+
+Publisher logs contain only event names, failure categories, elapsed time, masjid counts, cache age, and stale/fallback flags. They never include publisher URLs, response bodies, tokens, passwords, or session values. `/api/timetable` keeps its generic 503 response and reports fallback freshness via `sourceStale`.
 
 ### Timetable and weather refresh intervals
 
@@ -75,4 +82,4 @@ The iOS standalone status-bar style is selected from the saved theme before hydr
 
 ## Deployment
 
-Vercel hosts the Next.js server app. Select Node.js **24.x** in the Vercel project settings and configure the required server variables for the chosen features: `SHEETS_JSON_URL` for live timetable data; all of `SHEETS_JSON_URL`, `SHEETS_ADMIN_TOKEN`, `ADMIN_PASSWORD`, and `ADMIN_SESSION_SECRET` for admin editing. Set optional weather and public link variables as needed. The build can run without secrets: the prebuild snapshot sync is skipped when `SHEETS_JSON_URL` is absent, and a failed sync leaves the checked-in fallback intact. Keep secrets in the hosting environment, never in `NEXT_PUBLIC_*`. Timetable changes made in the private Sheet do not require a code deployment.
+Vercel hosts the Next.js server app. Select Node.js **24.x** in the Vercel project settings and configure the required server variables for the chosen features: `SHEETS_JSON_URL` for live timetable data; all of `SHEETS_JSON_URL`, `SHEETS_ADMIN_TOKEN`, `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET`, `UPSTASH_REDIS_REST_URL`, and `UPSTASH_REDIS_REST_TOKEN` for admin editing. Set optional weather and public link variables as needed. The build can run without secrets: the prebuild snapshot sync is skipped when `SHEETS_JSON_URL` is absent, and a failed sync leaves the checked-in fallback intact. Keep secrets in the hosting environment, never in `NEXT_PUBLIC_*`. Timetable changes made in the private Sheet do not require a code deployment.

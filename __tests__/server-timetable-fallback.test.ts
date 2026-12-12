@@ -27,7 +27,7 @@ describe("server timetable fallback", () => {
 
     const result = await getTimetableWithFallback(endpoint);
 
-    expect(fetchMock).toHaveBeenCalledWith(endpoint, { cache: "no-store" });
+    expect(fetchMock).toHaveBeenCalledWith(endpoint, expect.objectContaining({ cache: "no-store", signal: expect.any(AbortSignal) }));
     expect(result).toMatchObject(liveFeed);
     expect(result.masjids).toEqual([liveMasjid]);
   });
@@ -35,7 +35,10 @@ describe("server timetable fallback", () => {
   it.each([
     ["network failures", () => Promise.reject(new Error("network unavailable"))],
     ["unavailable publisher responses", () => Promise.resolve({ ok: false, json: async () => ({}) })],
+    ["invalid publisher payloads", () => Promise.resolve({ ok: true, json: async () => ({ masjids: [], version: "", publishedAt: "" }) })],
+    ["publisher timeouts", () => Promise.reject(Object.assign(new Error("timeout"), { name: "TimeoutError" }))],
   ])("uses the unchanged bundled snapshot after %s", async (_scenario, response) => {
+    const warning = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     vi.stubGlobal("fetch", vi.fn(response));
 
     const result = await getTimetableWithFallback(endpoint);
@@ -44,5 +47,8 @@ describe("server timetable fallback", () => {
     expect(result.version).toBe(snapshot.version);
     expect(result.publishedAt).toBe(snapshot.publishedAt);
     expect(result.sourceStale).toBe(true);
+    expect(warning).toHaveBeenCalledWith(expect.stringContaining('"event":"timetable_snapshot_fallback_activated"'));
+    expect(warning).toHaveBeenCalledWith(expect.stringContaining('"stale":true'));
+    warning.mockRestore();
   });
 });

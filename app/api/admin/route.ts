@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { hasAdminSession } from "@/src/lib/admin-auth";
 import { validateAdminRecord } from "@/src/lib/admin-validation";
+import { isSameOriginMutation } from "@/src/lib/request-origin";
+import { SecurityStoreUnavailableError } from "@/src/lib/admin-security-store";
 
 export const dynamic = "force-dynamic";
 async function readPublisherJson(response: Response, method: "GET" | "POST") {
@@ -29,12 +31,14 @@ async function callPublisher(body: Record<string, unknown>) {
   const result=await readPublisherJson(response,"POST");if(!result.ok)throw new Error(result.error||"Publisher rejected the request.");return result;
 }
 export async function GET() {
-  if(!await hasAdminSession())return NextResponse.json({error:"Unauthorized"},{status:401});
-  try{return NextResponse.json(await callPublisher({action:"read"}),{headers:{"Cache-Control":"no-store"}});}catch(e){return NextResponse.json({error:e instanceof Error?e.message:"Unable to load Google Sheets"},{status:502});}
+  try { if(!await hasAdminSession())return NextResponse.json({error:"Unauthorized"},{status:401,headers:{"Cache-Control":"no-store"}}); }
+  catch { return NextResponse.json({error:"Admin authentication is temporarily unavailable"},{status:503,headers:{"Cache-Control":"no-store"}}); }
+  try{return NextResponse.json(await callPublisher({action:"read"}),{headers:{"Cache-Control":"no-store"}});}catch(e){return NextResponse.json({error:e instanceof Error?e.message:"Unable to load Google Sheets"},{status:502,headers:{"Cache-Control":"no-store"}});}
 }
 export async function POST(request: Request) {
-  if(!await hasAdminSession())return NextResponse.json({error:"Unauthorized"},{status:401});
-  const origin=request.headers.get("origin");if(origin&&new URL(request.url).origin!==origin)return NextResponse.json({error:"Invalid request origin"},{status:403});
+  if(!isSameOriginMutation(request))return NextResponse.json({error:"Invalid request origin"},{status:403,headers:{"Cache-Control":"no-store"}});
+  try { if(!await hasAdminSession())return NextResponse.json({error:"Unauthorized"},{status:401,headers:{"Cache-Control":"no-store"}}); }
+  catch { return NextResponse.json({error:"Admin authentication is temporarily unavailable"},{status:503,headers:{"Cache-Control":"no-store"}}); }
   try {
     const body=await request.json();
     if(body.action==="publish"){
@@ -64,5 +68,5 @@ export async function POST(request: Request) {
     } catch {
       return NextResponse.json({saved:true,published:false,version:result.version,error:"Saved in Sheets, but publishing or public feed verification failed. Use Retry publish."},{status:502});
     }
-  } catch(e) { const message=e instanceof Error?e.message:"Unable to save changes";return NextResponse.json({saved:false,published:false,error:message},{status:message.startsWith("STALE_EDIT")?409:422}); }
+  } catch(e) { const message=e instanceof Error?e.message:"Unable to save changes";if(e instanceof SecurityStoreUnavailableError)return NextResponse.json({saved:false,published:false,error:"Admin authentication is temporarily unavailable"},{status:503,headers:{"Cache-Control":"no-store"}});return NextResponse.json({saved:false,published:false,error:message},{status:message.startsWith("STALE_EDIT")?409:422,headers:{"Cache-Control":"no-store"}}); }
 }
