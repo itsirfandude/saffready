@@ -147,7 +147,7 @@ export function PreferencesProvider({ children }: { children: React.ReactNode })
     let refreshing = false;
     let controller: AbortController | null = null;
 
-    const useLocalFallback = () => {
+    const applyLocalFallback = () => {
       let savedRaw: string | null = null;
       try { savedRaw = localStorage.getItem(TIMETABLE_CACHE_KEY); } catch { /* Storage may be disabled. */ }
       const saved = readTimetableCache(savedRaw);
@@ -196,7 +196,7 @@ export function PreferencesProvider({ children }: { children: React.ReactNode })
         }
       } catch (error) {
         if (!active || (error instanceof DOMException && error.name === "AbortError")) return;
-        useLocalFallback();
+        applyLocalFallback();
       } finally {
         refreshing = false;
         controller = null;
