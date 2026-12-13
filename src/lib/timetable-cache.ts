@@ -1,14 +1,9 @@
 import { validateMasjids } from "@/src/lib/validation";
 import type { Masjid } from "@/src/types/masjid";
+export { isTimetableFeedStale, TIMETABLE_SERVER_CACHE_MAX_AGE_MS, TIMETABLE_SERVER_REVALIDATE_SECONDS } from "@/src/shared/freshness/timetable-status";
 
 export const TIMETABLE_CACHE_KEY = "saffready-timetable-cache";
-export const TIMETABLE_SERVER_REVALIDATE_SECONDS = 300;
-export const TIMETABLE_SERVER_CACHE_MAX_AGE_MS = TIMETABLE_SERVER_REVALIDATE_SECONDS * 1000;
 export const TIMETABLE_CACHE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
-
-export function isTimetableFeedStale(sourceStale: unknown, fetchedAt: number, now = Date.now()): boolean {
-  return sourceStale === true || now - fetchedAt >= TIMETABLE_SERVER_CACHE_MAX_AGE_MS;
-}
 
 export type TimetableCache = {
   masjids: Masjid[];

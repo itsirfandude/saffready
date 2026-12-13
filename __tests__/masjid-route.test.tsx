@@ -13,6 +13,7 @@ vi.mock("@/components/PreferencesProvider", () => ({ usePreferences: usePreferen
 
 import MasjidPage from "@/app/masjid/[id]/page";
 import { ClientDetail } from "@/components/ClientDetail";
+import MasjidDetailError from "@/app/masjid/[id]/error";
 import { masjids as bundledMasjids } from "@/src/lib/data";
 
 const gmNagar: Masjid = {
@@ -145,6 +146,16 @@ describe("masjid detail routes", () => {
 
     getLiveTimetableMock.mockRejectedValue(new Error("network unavailable"));
     await expect(pageFor(liveOnly.id)).rejects.toThrow("temporarily unavailable");
+  });
+
+  it("renders the themed recovery actions for a Masjid detail failure", () => {
+    const retry = vi.fn();
+    const html = renderToStaticMarkup(<MasjidDetailError error={new Error("upstream failure")} retry={retry} />);
+    expect(html).toContain("Timetable temporarily unavailable");
+    expect(html).toContain("We couldn’t load this masjid’s timetable.");
+    expect(html).toContain("Try again");
+    expect(html).toContain('href="/"');
+    expect(html).toContain("Back to prayer times");
   });
 
   it("makes a newly published Masjid accessible on the next route request", async () => {

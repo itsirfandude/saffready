@@ -3,7 +3,7 @@ import { dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import nextEnv from "@next/env";
 const { loadEnvConfig } = nextEnv;
-import { validateMasjids } from "../src/lib/validation.ts";
+import { validateMasjids } from "../src/shared/validation/masjid.ts";
 
 export const DEFAULT_FALLBACK_PATH = resolve("data/masjids.json");
 export const DEFAULT_REQUEST_TIMEOUT_MS = 10_000;
