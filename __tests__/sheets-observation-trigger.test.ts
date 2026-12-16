@@ -23,6 +23,7 @@ function parseCsv(path: string): string[][] {
 class MockSheet {
   constructor(readonly name: string, public data: string[][]) {}
   getName() { return this.name; }
+  getLastRow() { return this.data.length; }
   getParent() { return spreadsheet; }
   getDataRange() { return { getDisplayValues: () => this.data.map((row) => [...row]) }; }
   getRange(row: number, col: number, rows = 1, cols = 1) {
@@ -57,7 +58,7 @@ function resetSheets() {
 
 function loadScript() {
   resetSheets();
-  const properties = new Map<string, string>([["SPREADSHEET_ID", "test-sheet"], ["VERIFICATION_ADMIN_EMAIL", "owner@example.test"]]);
+  const properties = new Map<string, string>([["SPREADSHEET_ID", "test-sheet"], ["VERIFICATION_ADMIN_EMAIL", "owner@example.test"], ["ADMIN_API_TOKEN", "test-token"]]);
   const context: Record<string, any> = {
     SpreadsheetApp: { openById: () => spreadsheet },
     PropertiesService: { getScriptProperties: () => ({ getProperty: (key: string) => properties.get(key) ?? null, setProperty: (key: string, value: string) => properties.set(key, value) }) },
@@ -188,6 +189,54 @@ describe("Apps Script observation updates", () => {
     expect(timings.data[row-1][27]).toBe(priorUpdated);
     expect(sheets.get("Timing History")!.data.slice(0,priorHistory.length)).toEqual(priorHistory);
     expect(sheets.get("Timing History")!.data.at(-1)?.slice(0,5)).toEqual(["masjidus-salam","","verification",masjidData.find((r)=>r[0]==="masjidus-salam")![10],"unchanged"]);
+  });
+
+  it("records a private full-record review through the authenticated API without changing either data row", () => {
+    const { context } = loadScript();
+    const masjids=sheets.get("Masjids")!, timings=sheets.get("Prayer Timings")!, history=sheets.get("Timing History")!;
+    const masjidBefore=masjids.data.map((row)=>[...row]),timingBefore=timings.data.map((row)=>[...row]);
+    const masjidRow=masjidData.find((row)=>row[0]==="masjidus-salam")!,timingRow=timingData.find((row)=>row[0]==="masjidus-salam")!;
+    const response=JSON.parse(context.doPost({postData:{contents:JSON.stringify({action:"review",token:"test-token",id:"masjidus-salam",expectedMasjid:masjidRow,expectedTiming:timingRow})}}).text);
+    expect(response).toMatchObject({ok:true,review:{id:"masjidus-salam",reviewer:"Saff Admin (shared account)"}});
+    expect(response.review.timestamp).toMatch(/^\d{4}-\d\d-\d\dT.*Z$/);
+    expect(masjids.data).toEqual(masjidBefore);
+    expect(timings.data).toEqual(timingBefore);
+    const review=history.data.at(-1)!;
+    expect(review.slice(0,5)).toEqual(["masjidus-salam","","full_record_review","","confirmed"]);
+    expect(review[5]).toBe(response.review.timestamp);
+    expect(review[6]).toBe("Saff Admin (shared account)");
+    expect(review[7]).toBe("Full record review v1");
+    expect(JSON.stringify(JSON.parse(context.doGet().text))).not.toContain("full_record_review");
+    const historyAfterReview=history.data.map((row)=>[...row]);
+    const published=context.publishAdminData_();
+    expect(history.data).toEqual(historyAfterReview);
+    expect(JSON.stringify(published)).not.toContain("full_record_review");
+  });
+
+  it("rejects unauthenticated or ambiguous full-record reviews without appending history", () => {
+    const { context } = loadScript();
+    const history=sheets.get("Timing History")!,masjids=sheets.get("Masjids")!,before=history.data.map((row)=>[...row]);
+    const masjidRow=masjidData.find((row)=>row[0]==="masjidus-salam")!,timingRow=timingData.find((row)=>row[0]==="masjidus-salam")!;
+    const unauth=JSON.parse(context.doPost({postData:{contents:JSON.stringify({action:"review",token:"wrong",id:"masjidus-salam",expectedMasjid:masjidRow,expectedTiming:timingRow})}}).text);
+    expect(unauth.ok).toBe(false);
+    const missing=JSON.parse(context.doPost({postData:{contents:JSON.stringify({action:"review",token:"test-token",id:"missing",expectedMasjid:masjidRow,expectedTiming:timingRow})}}).text);
+    expect(missing.ok).toBe(false);
+    masjids.appendRow([...masjidData[1]]);
+    const duplicate=JSON.parse(context.doPost({postData:{contents:JSON.stringify({action:"review",token:"test-token",id:"masjidus-salam",expectedMasjid:masjidRow,expectedTiming:timingRow})}}).text);
+    expect(duplicate.ok).toBe(false);
+    expect(history.data).toEqual(before);
+  });
+
+  it("rejects full-record review if either loaded source row has changed", () => {
+    const { context } = loadScript();
+    const masjids=sheets.get("Masjids")!,history=sheets.get("Timing History")!;
+    const masjidRow=masjidData.find((row)=>row[0]==="masjidus-salam")!,timingRow=timingData.find((row)=>row[0]==="masjidus-salam")!;
+    masjids.data.find((row)=>row[0]==="masjidus-salam")![5]="Changed after load";
+    const before=history.data.map((row)=>[...row]);
+    const response=JSON.parse(context.doPost({postData:{contents:JSON.stringify({action:"review",token:"test-token",id:"masjidus-salam",expectedMasjid:masjidRow,expectedTiming:timingRow})}}).text);
+    expect(response.ok).toBe(false);
+    expect(response.error).toContain("STALE_REVIEW");
+    expect(history.data).toEqual(before);
   });
 
   it("isolates verification to the requested masjid and rejects unauthorized callers", () => {

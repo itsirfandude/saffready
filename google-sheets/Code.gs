@@ -76,6 +76,7 @@ function doPost(e) {
     if(!configured || !input.token || !constantTimeEqual_(String(input.token),configured)) return json_({ok:false,error:'Unauthorized'});
     if(input.action==='read') return json_({ok:true,...readAdminData_()});
     if(input.action==='save') return json_(saveAdminRecord_(input));
+    if(input.action==='review') return json_(recordFullRecordReview_(input));
     if(input.action==='publish') return json_(publishAdminData_());
     return json_({ok:false,error:'Unknown admin action'});
   } catch(err) { return json_({ok:false,error:String(err && err.message || 'Admin request failed')}); }
@@ -86,6 +87,27 @@ function readAdminData_() {
   if(!id)throw new Error('Missing spreadsheet configuration.');
   const ss=SpreadsheetApp.openById(id);
   return { masjids:rawTable_(ss.getSheetByName(TABS.masjids)), timings:rawTable_(ss.getSheetByName(TABS.timings)), history:rawTable_(ss.getSheetByName(TABS.history)), dataset:buildDataset_() };
+}
+function recordFullRecordReview_(input) {
+  const id=String(input.id||'').trim();
+  if(!id)throw new Error('A Masjid ID is required for review.');
+  const lock=LockService.getDocumentLock();if(!lock.tryLock(10000))throw new Error('Sheet is busy. Retry the review.');
+  try {
+    const spreadsheetId=PropertiesService.getScriptProperties().getProperty('SPREADSHEET_ID');
+    if(!spreadsheetId)throw new Error('Missing spreadsheet configuration.');
+    const ss=SpreadsheetApp.openById(spreadsheetId),masjids=ss.getSheetByName(TABS.masjids),history=ss.getSheetByName(TABS.history);
+    if(!masjids||!history)throw new Error('Missing required sheet tab.');
+    const rows=masjids.getDataRange().getDisplayValues(),matches=rows.filter((row,index)=>index>0&&row[0]===id);
+    if(matches.length!==1)throw new Error(matches.length===0?'Unknown Masjid ID.':'Duplicate Masjid ID.');
+    const timingRows=ss.getSheetByName(TABS.timings).getDataRange().getDisplayValues(),timingMatches=timingRows.filter((row,index)=>index>0&&row[0]===id);
+    if(timingMatches.length!==1)throw new Error(timingMatches.length===0?'Missing timing row for review.':'Duplicate timing rows for review.');
+    if(!Array.isArray(input.expectedMasjid)||!Array.isArray(input.expectedTiming)||JSON.stringify(matches[0])!==JSON.stringify(input.expectedMasjid)||JSON.stringify(timingMatches[0])!==JSON.stringify(input.expectedTiming))throw new Error('STALE_REVIEW: The Masjid or prayer timings changed after they were loaded. Reload and review the current values.');
+    const timestamp=new Date().toISOString();
+    // This shared-password admin has role-level identity only; do not imply a human identity.
+    history.getRange(history.getLastRow()+1,6).setNumberFormat('@');
+    history.appendRow([id,'', 'full_record_review','', 'confirmed',timestamp,'Saff Admin (shared account)','Full record review v1']);
+    return {ok:true,review:{id,timestamp,reviewer:'Saff Admin (shared account)'}};
+  } finally {lock.releaseLock();}
 }
 function rawTable_(sheet) { if(!sheet)throw new Error('Missing sheet tab.');const v=sheet.getDataRange().getDisplayValues();return {headers:v[0]||[],rows:v.slice(1).filter(r=>r.some(x=>x!==''))}; }
 function formatPrayerTimeCells_(sheet,row,headers) {

@@ -41,6 +41,10 @@ export async function POST(request: Request) {
   catch { return NextResponse.json({error:"Admin authentication is temporarily unavailable"},{status:503,headers:{"Cache-Control":"no-store"}}); }
   try {
     const body=await request.json();
+    if(body.action==="review"){
+      if(typeof body.id!=="string"||!body.id.trim()||body.id.length>128||!Array.isArray(body.expectedMasjid)||!Array.isArray(body.expectedTiming))return NextResponse.json({error:"A valid Masjid ID and loaded record snapshot are required."},{status:400});
+      return NextResponse.json(await callPublisher({action:"review",id:body.id.trim(),expectedMasjid:body.expectedMasjid,expectedTiming:body.expectedTiming}),{headers:{"Cache-Control":"no-store"}});
+    }
     if(body.action==="publish"){
       const result=await callPublisher({action:"publish"});
       const get=process.env.SHEETS_JSON_URL!;const response=await fetch(get,{cache:"no-store",redirect:"follow"});const feed=await readPublisherJson(response,"GET");
