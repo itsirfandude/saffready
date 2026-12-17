@@ -164,15 +164,16 @@ describe("Apps Script observation updates", () => {
     expect(history.data).toHaveLength(historyLength);
   });
 
-  it("does not claim correction for a multi-cell edit without a before-edit snapshot", () => {
+  it("timestamps a multi-cell timing paste without claiming per-cell correction history", () => {
     const { context } = loadScript();
     const timings=sheets.get("Prayer Timings")!, masjids=sheets.get("Masjids")!, history=sheets.get("Timing History")!;
     const row=timingData.findIndex((r)=>r[0]==="masjidus-salam")+1;
-    const updatedAt=timings.data[row-1][27], observedOn=masjids.data[row-1][10], historyLength=history.data.length;
+    const observedOn=masjids.data[row-1][10], historyLength=history.data.length;
     timings.data[row-1][1]="05:06"; timings.data[row-1][2]="05:26";
     const range={getSheet:()=>timings,getRow:()=>row,getColumn:()=>2,getNumRows:()=>1,getNumColumns:()=>2};
     context.recordTimingHistory({range});
-    expect(timings.data[row-1][27]).toBe(updatedAt);
+    expect(timings.data[row-1][27]).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+    expect(timings.data[row-1][28]).toBe("owner@example.test");
     expect(masjids.data[row-1][10]).toBe(observedOn);
     expect(history.data).toHaveLength(historyLength);
   });
@@ -356,15 +357,16 @@ describe("Apps Script observation updates", () => {
     expect(response.validationWarnings.some((warning:string)=>warning.includes("more than 15 minutes"))).toBe(true);
   });
 
-  it("does not update observation or timing-change timestamps for a fixed-metadata edit", () => {
+  it("updates timing metadata for a single fixed-schedule edit", () => {
     const { context }=loadScript();
-    const timings=sheets.get("Prayer Timings")!,masjids=sheets.get("Masjids")!;
+    const timings=sheets.get("Prayer Timings")!;
     const row=timingData.findIndex((r)=>r[0]==="masjidus-salam")+1;
-    const beforeUpdated=timings.data[row-1][27],beforeObserved=masjids.data.find((r)=>r[0]==="masjidus-salam")![10];
+    const beforeUpdated=timings.data[row-1][27];
     const col=column(timings,"fajr_fixed");timings.data[row-1][col-1]="FALSE";
     context.recordTimingHistory(editEvent(timings,row,col,""));
-    expect(timings.data[row-1][27]).toBe(beforeUpdated);
-    expect(masjids.data.find((r)=>r[0]==="masjidus-salam")![10]).toBe(beforeObserved);
+    expect(timings.data[row-1][27]).not.toBe(beforeUpdated);
+    expect(timings.data[row-1][27]).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+    expect(timings.data[row-1][28]).toBe("owner@example.test");
     expect(JSON.parse(context.doGet().text).masjids[0].prayers.find((p:any)=>p.prayer==="fajr").fixed).toBe(false);
   });
 

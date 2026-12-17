@@ -1,16 +1,21 @@
 import { describe, expect, it, vi } from "vitest";
 
-const sessionCheck = vi.hoisted(() => vi.fn<() => Promise<boolean>>());
-vi.mock("@/src/lib/admin-auth", () => ({ hasAdminSession: sessionCheck }));
-vi.mock("@/components/AdminPanel", () => ({ default: (props: { initialAuthenticated: boolean }) => props }));
+const sessionCheck = vi.hoisted(() => vi.fn<() => Promise<"authenticated" | "unauthenticated" | "unavailable">>());
+vi.mock("@/src/lib/admin-auth", () => ({ getAdminSessionStateFromCookies: sessionCheck }));
+vi.mock("@/components/AdminPanel", () => ({ default: (props: { initialAuthenticated: boolean; initialAuthUnavailable: boolean }) => props }));
 
 import AdminPage from "@/app/admin/page";
 
 describe("admin page session restoration", () => {
   it("passes only the server-validated session state to the panel", async () => {
-    sessionCheck.mockResolvedValueOnce(true);
+    sessionCheck.mockResolvedValueOnce("authenticated");
     await expect(AdminPage()).resolves.toMatchObject({ props: { initialAuthenticated: true } });
-    sessionCheck.mockResolvedValueOnce(false);
-    await expect(AdminPage()).resolves.toMatchObject({ props: { initialAuthenticated: false } });
+    sessionCheck.mockResolvedValueOnce("unauthenticated");
+    await expect(AdminPage()).resolves.toMatchObject({ props: { initialAuthenticated: false, initialAuthUnavailable: false } });
+  });
+
+  it("keeps a Redis outage separate from an expired session on page refresh", async () => {
+    sessionCheck.mockResolvedValueOnce("unavailable");
+    await expect(AdminPage()).resolves.toMatchObject({ props: { initialAuthenticated: false, initialAuthUnavailable: true } });
   });
 });

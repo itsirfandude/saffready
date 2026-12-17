@@ -60,11 +60,13 @@ describe("Masjid directory search and classification", () => {
     expect(masjidIdentityLabel(ambiguous)).toBe("Area unclassified · Sunnath Jamaath");
     expect(normalizeAffiliationDisplay(unknown.affiliation)).toBeNull();
     expect(normalizeAffiliationDisplay(ambiguous.affiliation)).toBe("Sunnath Jamaath");
-    expect(normalizeAffiliationDisplay(unknownAffiliation.affiliation)).toBeNull();
+    expect(normalizeAffiliationDisplay(unknownAffiliation.affiliation)).toBe("Community Group");
     expect(masjidIdentityLabel(unknown)).toBe("Area unclassified · Affiliation unclassified");
     expect(getDirectoryOptions([unknown])).toMatchObject({ hasUnclassifiedArea: true, hasUnclassifiedAffiliation: true });
     expect(filterMasjids([unknown], "", "__unclassified__", "__unclassified__")).toEqual([unknown]);
-    expect(filterMasjids([unknownAffiliation], "Community Group", "", "__unclassified__")).toEqual([unknownAffiliation]);
+    expect(getDirectoryOptions([unknownAffiliation])).toMatchObject({ affiliations: ["Community Group"], hasUnclassifiedAffiliation: false });
+    expect(filterMasjids([unknownAffiliation], "", "", "Community Group")).toEqual([unknownAffiliation]);
+    expect(normalizeAffiliationDisplay("\u0000invalid")).toBeNull();
   });
 
   it("searches locality labels without deriving them from the address", () => {
@@ -87,6 +89,7 @@ describe("Masjid directory search and classification", () => {
     expect(filterMasjids([arafa, kousar, salaam], "", "", "Mohalla").map((m) => m.id)).toEqual(["masjid-arafa", "masjidul-kousar"]);
     expect(arafa.affiliation).toBeNull();
     expect(kousar.affiliation).toBeNull();
+    expect(masjidAffiliationDisplay({ ...arafa, affiliation: "Community Group" })).toBe("Community Group");
   });
 
   it("uses each of the eleven confirmed locality labels with LOCALITY · AFFILIATION order", () => {

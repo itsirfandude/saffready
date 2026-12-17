@@ -34,8 +34,10 @@ export function normalizeSearchText(value: string): string {
 
 export function normalizeAffiliationDisplay(value: string | null | undefined): string | null {
   const clean = value?.replace(/\s+/g, " ").trim();
-  if (!clean) return null;
-  return affiliationAliases[key(clean)] ?? null;
+  if (!clean || clean.length > 100 || /[\u0000-\u001f\u007f]/.test(clean)) return null;
+  // The source data owns the affiliation vocabulary. Known aliases improve
+  // presentation; new non-empty labels remain visible and filterable as-is.
+  return affiliationAliases[key(clean)] ?? clean;
 }
 
 export function masjidLocalityDisplay(masjid: Masjid): string | null {
@@ -44,7 +46,8 @@ export function masjidLocalityDisplay(masjid: Masjid): string | null {
 }
 
 export function masjidAffiliationDisplay(masjid: Masjid): string | null {
-  return confirmedAffiliationByMasjidId[masjid.id] ?? normalizeAffiliationDisplay(masjid.affiliation);
+  if (masjid.affiliation?.trim()) return normalizeAffiliationDisplay(masjid.affiliation);
+  return confirmedAffiliationByMasjidId[masjid.id] ?? null;
 }
 
 export function masjidIdentityLabel(masjid: Masjid, language: "en" | "ta" = "en"): string {

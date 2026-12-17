@@ -1,6 +1,6 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
-import { securityStoreCommand } from "@/src/lib/admin-security-store";
+import { SecurityStoreUnavailableError, securityStoreCommand } from "@/src/lib/admin-security-store";
 
 const COOKIE = "saffready_admin";
 const MAX_AGE = 60 * 60 * 12;
@@ -21,6 +21,17 @@ export async function isAdminSessionActive(value?: string, isRevoked: (session: 
   if (!isValidSession(value)) return false;
   return !(await isRevoked(value!));
 }
+export type AdminSessionState = "authenticated" | "unauthenticated" | "unavailable";
+export async function getAdminSessionState(value?: string, isRevoked?: (session: string) => Promise<boolean>, now = Date.now()): Promise<AdminSessionState> {
+  if (!isValidSession(value, now)) return "unauthenticated";
+  try {
+    const revoked = isRevoked ? await isRevoked(value!) : Boolean(await securityStoreCommand(["GET", revocationKey(value!)]));
+    return revoked ? "unauthenticated" : "authenticated";
+  } catch (error) {
+    if (error instanceof SecurityStoreUnavailableError) return "unavailable";
+    throw error;
+  }
+}
 export async function getAdminSessionFromRequest(request: Request) { return cookieValue(request.headers.get("cookie")); }
 export async function revokeAdminSession(value?: string) {
   if (!value || !isValidSession(value)) return;
@@ -30,4 +41,7 @@ export async function revokeAdminSession(value?: string) {
 }
 function revocationKey(value: string) { const digest=createHmac("sha256",secret()).update(`saffready-admin-session:${value}`).digest("hex");return `saffready:security:v1:revoked:${digest}`; }
 export async function hasAdminSession() { return isAdminSessionActive((await cookies()).get(COOKIE)?.value); }
+export async function getAdminSessionStateFromCookies(): Promise<AdminSessionState> {
+  return getAdminSessionState((await cookies()).get(COOKIE)?.value);
+}
 export const adminCookie = { name: COOKIE, options: { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "strict" as const, path: "/", maxAge: MAX_AGE } };
