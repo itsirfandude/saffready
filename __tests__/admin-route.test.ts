@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+vi.mock("next/cache",()=>({revalidateTag:vi.fn()}));
 const { authenticated }=vi.hoisted(()=>({authenticated:vi.fn()}));
 vi.mock("@/src/lib/admin-auth",()=>({hasAdminSession:authenticated}));
 import { GET, POST } from "@/app/api/admin/route";

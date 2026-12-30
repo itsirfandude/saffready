@@ -342,7 +342,9 @@ function canonicalTimestamp_(value) {
   const parsed=new Date(text);return isNaN(parsed.getTime())?null:parsed.toISOString();
 }
 function setTimingMetadata_(sheet,row,timestamp,editor) {
-  const metadata=sheet.getRange(row,28,1,2);metadata.setNumberFormat('@');metadata.setValues([[timestamp,editor]]);
+  sheet.getRange(row,28,1,2).setNumberFormat('@');
+  sheet.getRange(row,28).setValue(timestamp);
+  sheet.getRange(row,29).setValue(editor);
 }
 function invalidValue_(label,field,value,expected){throw new Error('Invalid timetable value for '+label+', field '+field+', value "'+String(value)+'"; expected '+expected+'.');}
 function minutes_(value){const parts=String(value).split(':').map(Number);return parts[0]*60+parts[1];}

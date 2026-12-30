@@ -120,14 +120,14 @@ describe("install prompt lifecycle", () => {
     const markup = renderToStaticMarkup(createElement(InstallAppSettings));
     expect(markup).toContain('aria-labelledby="install-app-heading"');
     expect(markup).toContain('id="install-app-heading"');
-    expect(markup).toContain("செயலியை நிறுவு");
+    expect(markup).toContain("Install app");
     expect(markup).toContain('role="note"');
-    expect(markup).toContain("Saff-ஐ");
+    expect(markup).toContain("Use the browser’s Install option");
   });
 
   it("shows a compact theme-aware header install action only when native install is available", () => {
     const markup = renderToStaticMarkup(createElement(InstallPromptContext.Provider, { value: { state: "available", platform: "android-chrome", install: async () => {} } }, createElement(AppHeader)));
-    expect(markup).toContain('aria-label="Saff செயலியை நிறுவு"');
+    expect(markup).toContain('aria-label="Install Saff app"');
     expect(markup).toContain("text-[var(--accent)]");
     expect(markup).toContain("min-h-11");
     expect(markup).not.toContain("sm:hidden");
