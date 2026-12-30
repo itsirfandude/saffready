@@ -1,20 +1,19 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const { limit, cookieState } = vi.hoisted(() => ({ limit: vi.fn(), cookieState: { value: undefined as string | undefined } }));
 vi.mock("@/src/lib/admin-rate-limit", () => ({ checkAdminLoginRateLimit: limit }));
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: (name: string) => name === "saffready_admin" && cookieState.value ? { value: cookieState.value } : undefined }) }));
 import { POST } from "@/app/api/admin/login/route";
 import { hasAdminSession } from "@/src/lib/admin-auth";
 
-const env = { password: process.env.ADMIN_PASSWORD, secret: process.env.ADMIN_SESSION_SECRET };
-const redisEnv = { url: process.env.UPSTASH_REDIS_REST_URL, token: process.env.UPSTASH_REDIS_REST_TOKEN };
+const authenticationEnvironmentKeys = ["ADMIN_PASSWORD", "ADMIN_SESSION_SECRET", "UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN"] as const;
+beforeEach(() => {
+  for (const key of authenticationEnvironmentKeys) delete process.env[key];
+});
 afterEach(() => {
   vi.unstubAllGlobals();
   limit.mockReset();
   cookieState.value = undefined;
-  if (env.password === undefined) delete process.env.ADMIN_PASSWORD; else process.env.ADMIN_PASSWORD = env.password;
-  if (env.secret === undefined) delete process.env.ADMIN_SESSION_SECRET; else process.env.ADMIN_SESSION_SECRET = env.secret;
-  if (redisEnv.url === undefined) delete process.env.UPSTASH_REDIS_REST_URL; else process.env.UPSTASH_REDIS_REST_URL = redisEnv.url;
-  if (redisEnv.token === undefined) delete process.env.UPSTASH_REDIS_REST_TOKEN; else process.env.UPSTASH_REDIS_REST_TOKEN = redisEnv.token;
+  for (const key of authenticationEnvironmentKeys) delete process.env[key];
 });
 function request(password: string) { return new Request("https://app.test/api/admin/login", { method: "POST", headers: { origin: "https://app.test", "content-type": "application/json" }, body: JSON.stringify({ password }) }); }
 describe("admin login hardening", () => {
@@ -23,6 +22,17 @@ describe("admin login hardening", () => {
     process.env.ADMIN_SESSION_SECRET = "x".repeat(48);
     process.env.UPSTASH_REDIS_REST_URL = "https://redis.example";
     delete process.env.UPSTASH_REDIS_REST_TOKEN;
+    const response = await POST(request("correct horse battery"));
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ error: "Admin authentication is not configured" });
+    expect(limit).not.toHaveBeenCalled();
+  });
+
+  it("reports malformed Redis configuration without attempting authentication", async () => {
+    process.env.ADMIN_PASSWORD = "correct horse battery";
+    process.env.ADMIN_SESSION_SECRET = "x".repeat(48);
+    process.env.UPSTASH_REDIS_REST_URL = "http://redis.example";
+    process.env.UPSTASH_REDIS_REST_TOKEN = "redis-token";
     const response = await POST(request("correct horse battery"));
     expect(response.status).toBe(503);
     expect(await response.json()).toEqual({ error: "Admin authentication is not configured" });

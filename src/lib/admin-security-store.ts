@@ -5,20 +5,43 @@ export class SecurityStoreUnavailableError extends Error {
   }
 }
 
+export class SecurityStoreConfigurationError extends SecurityStoreUnavailableError {
+  constructor() {
+    super();
+    this.message = "Shared security store configuration is invalid";
+    this.name = "SecurityStoreConfigurationError";
+  }
+}
+
 type UpstashResponse = { result?: unknown; error?: unknown };
+
+/** Returns whether Redis settings are absent or malformed without exposing values. */
+export function getSecurityStoreConfigurationIssue(): "missing" | "invalid" | null {
+  const endpoint = process.env.UPSTASH_REDIS_REST_URL;
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
+  if (!endpoint || !token) return "missing";
+
+  try {
+    const url = new URL(endpoint);
+    if (url.protocol !== "https:" || !url.hostname || url.username || url.password || url.pathname !== "/" || url.search || url.hash) {
+      return "invalid";
+    }
+  } catch {
+    return "invalid";
+  }
+  return null;
+}
 
 /** Shared Redis commands for Vercel's independently scaled function instances. */
 export async function securityStoreCommand(command: Array<string | number>): Promise<unknown> {
   const endpoint = process.env.UPSTASH_REDIS_REST_URL;
   const token = process.env.UPSTASH_REDIS_REST_TOKEN;
 
-  if (!endpoint || !token) throw new SecurityStoreUnavailableError();
+  const configurationIssue = getSecurityStoreConfigurationIssue();
+  if (configurationIssue) throw new SecurityStoreConfigurationError();
 
   try {
-    const url = new URL(endpoint);
-    if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash) {
-      throw new Error("Invalid security store configuration");
-    }
+    const url = new URL(endpoint!);
 
     const response = await fetch(url, {
       method: "POST",

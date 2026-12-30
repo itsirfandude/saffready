@@ -1,13 +1,29 @@
 import { NextResponse } from "next/server";
 import { adminCookie, createSession, getAdminSessionFromRequest, revokeAdminSession, verifyPassword } from "@/src/lib/admin-auth";
 import { checkAdminLoginRateLimit } from "@/src/lib/admin-rate-limit";
-import { SecurityStoreUnavailableError } from "@/src/lib/admin-security-store";
+import { getSecurityStoreConfigurationIssue, SecurityStoreConfigurationError, SecurityStoreUnavailableError } from "@/src/lib/admin-security-store";
 import { isSameOriginMutation } from "@/src/lib/request-origin";
 
 const safe = (body: Record<string, unknown>, status: number, headers?: HeadersInit) => NextResponse.json(body, { status, headers: { "Cache-Control": "no-store", ...Object.fromEntries(new Headers(headers).entries()) } });
 
+function missingAuthenticationConfiguration(): string[] {
+  const missing: string[] = [];
+  if (!process.env.ADMIN_PASSWORD) missing.push("ADMIN_PASSWORD");
+  if (!process.env.ADMIN_SESSION_SECRET || process.env.ADMIN_SESSION_SECRET.length < 32) missing.push("ADMIN_SESSION_SECRET");
+  const redisConfigurationIssue = getSecurityStoreConfigurationIssue();
+  if (redisConfigurationIssue === "missing") missing.push("UPSTASH_REDIS_REST_URL or UPSTASH_REDIS_REST_TOKEN");
+  if (redisConfigurationIssue === "invalid") missing.push("UPSTASH_REDIS_REST_URL");
+  return missing;
+}
+
 export async function POST(request: Request) {
   if (!isSameOriginMutation(request)) return safe({ error: "Invalid request origin" }, 403);
+  const missingConfiguration = missingAuthenticationConfiguration();
+  if (missingConfiguration.length) {
+    // Configuration key names are safe to log; values and credentials never are.
+    console.error(JSON.stringify({ event: "admin_auth_configuration_missing", keys: missingConfiguration }));
+    return safe({ error: "Admin authentication is not configured" }, 503);
+  }
   const rawLength = request.headers.get("content-length");
   if (rawLength && (!/^\d+$/.test(rawLength) || Number(rawLength) > 4096)) return safe({ error: "Invalid request" }, Number(rawLength) > 4096 ? 413 : 400);
   let body: unknown;
@@ -40,6 +56,10 @@ export async function POST(request: Request) {
     response.cookies.set(adminCookie.name, createSession(), adminCookie.options);
     return response;
   } catch (error) {
+    if (error instanceof SecurityStoreConfigurationError) {
+      console.error(JSON.stringify({ event: "admin_auth_configuration_invalid", keys: ["UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN"] }));
+      return safe({ error: "Admin authentication is not configured" }, 503);
+    }
     if (!(error instanceof SecurityStoreUnavailableError)) console.error(JSON.stringify({ event: "admin_login_unavailable" }));
     return safe({ error: "Admin authentication is temporarily unavailable" }, 503);
   }
