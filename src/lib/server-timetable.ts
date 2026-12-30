@@ -43,7 +43,7 @@ const getCachedFeed = unstable_cache(
     }
   },
   ["saffready-apps-script-timetable"],
-  { revalidate: TIMETABLE_SERVER_REVALIDATE_SECONDS },
+  { revalidate: TIMETABLE_SERVER_REVALIDATE_SECONDS, tags: ["saff-timetable-feed"] },
 );
 
 export async function getLiveTimetable(endpoint = process.env.SHEETS_JSON_URL): Promise<LiveTimetable> {

@@ -12,6 +12,7 @@ import { masjidName } from "@/src/lib/masjid-name";
 import { getDailyIqamahs } from "@/src/lib/scheduling";
 import { mapsDestination } from "@/src/lib/maps-destination";
 import { masjidIdentityLabel } from "@/src/lib/masjid-directory";
+import { ShareMasjidButton } from "@/components/ShareActions";
 
 export function ClientDetail({ masjid: initialMasjid }: { masjid: Masjid }) {
   const { timeFormat, language, masjids } = usePreferences();
@@ -28,10 +29,11 @@ export function ClientDetail({ masjid: initialMasjid }: { masjid: Masjid }) {
   const phone = process.env.NEXT_PUBLIC_WHATSAPP;
   const report = phone ? `https://wa.me/${phone.replace(/\D/g, "")}?text=${encodeURIComponent(`${masjid.name_en} timing changed`)}` : null;
   const observed = masjid.observedOn || masjid.prayers.find((prayer) => prayer.observedOn)?.observedOn || null;
+  const updatedAt = masjid.updatedAt ? formatUpdatedAt(masjid.updatedAt, language) : null;
   const otherNotes = [
     masjid.source && masjid.source !== "noticeboard_photo" ? masjid.source : null,
     masjid.notes,
-    masjid.updatedAt ? `Updated: ${new Intl.DateTimeFormat(ta ? "ta-IN" : "en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date(masjid.updatedAt))}` : null,
+    updatedAt ? `${ta ? "புதுப்பிக்கப்பட்டது" : "Updated"}: ${updatedAt}` : null,
   ].filter(Boolean);
 
   useEffect(() => {
@@ -55,7 +57,16 @@ export function ClientDetail({ masjid: initialMasjid }: { masjid: Masjid }) {
         <h2 className="mb-2 text-lg font-semibold">Prayer timetable</h2>
         <PrayerTimetable masjid={masjid} timeFormat={timeFormat} nextPrayer={"unavailable" in next ? null : next.prayer} nextTomorrow={"unavailable" in next ? false : next.tomorrow} statusByPrayer={statusByPrayer} />
         {otherNotes.length > 0 && <p className="mt-4 text-xs leading-6 text-[var(--text-muted)]">{otherNotes.join(" · ")}</p>}
+        <footer className="mt-6 border-t border-[var(--border)] pt-4">
+          <ShareMasjidButton masjid={masjid} timeFormat={timeFormat} language={language} className="min-h-11 w-full rounded-lg border border-[var(--border)] bg-[var(--bg-card)] px-4 text-sm font-semibold text-[var(--accent)]" />
+        </footer>
       </section>
     </div>
   </main>;
+}
+
+function formatUpdatedAt(value: string, language: "en" | "ta") {
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return language === "ta" ? "நேரம் கிடைக்கவில்லை" : "update time unavailable";
+  return new Intl.DateTimeFormat(language === "ta" ? "ta-IN" : "en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(date);
 }

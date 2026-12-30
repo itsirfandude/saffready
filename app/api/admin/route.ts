@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 import { hasAdminSession } from "@/src/lib/admin-auth";
 import { validateAdminRecord } from "@/src/lib/admin-validation";
 import { isSameOriginMutation } from "@/src/lib/request-origin";
@@ -47,6 +48,7 @@ export async function POST(request: Request) {
     }
     if(body.action==="publish"){
       const result=await callPublisher({action:"publish"});
+      revalidateTag("saff-timetable-feed",{expire:0});
       const get=process.env.SHEETS_JSON_URL!;const response=await fetch(get,{cache:"no-store",redirect:"follow"});const feed=await readPublisherJson(response,"GET");
       if(!response.ok||String(feed.version)!==String(result.version))return NextResponse.json({saved:true,published:false,error:"Saved in Sheets, but public feed verification did not confirm this version. Retry publishing."},{status:502});
       return NextResponse.json({saved:true,published:true,version:feed.version,publishedAt:feed.publishedAt});
@@ -66,6 +68,7 @@ export async function POST(request: Request) {
     const result=await callPublisher({...body,action:"save",editor:"Saff Admin (shared account)"});
     try {
       const publication=await callPublisher({action:"publish"});
+      revalidateTag("saff-timetable-feed",{expire:0});
       const response=await fetch(process.env.SHEETS_JSON_URL!,{cache:"no-store",redirect:"follow"});const feed=await readPublisherJson(response,"GET");
       if(!response.ok||String(feed.version)!==String(publication.version))throw new Error("Public feed version did not match the saved version.");
       return NextResponse.json({saved:true,published:true,version:feed.version,publishedAt:feed.publishedAt});

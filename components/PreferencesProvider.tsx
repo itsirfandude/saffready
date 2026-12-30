@@ -11,7 +11,7 @@ import { registerSaffReadyServiceWorker } from "@/src/lib/service-worker-registr
 export type { Theme } from "@/src/lib/theme";
 type Language = "ta" | "en";
 type DataSource = "bundled" | "live" | "cached" | "source-stale" | "expired";
-const CLIENT_REFRESH_MS = 60_000;
+const CLIENT_REFRESH_MS = 30_000;
 const Context = createContext<{
   theme: Theme;
   setTheme: (value: Theme) => void;
@@ -25,7 +25,7 @@ const Context = createContext<{
   lastDataUpdate: string | null;
   offline: boolean;
 }>({
-  theme: "night-blue", setTheme: () => {}, timeFormat: "12h", setTimeFormat: () => {}, language: "ta", setLanguage: () => {},
+  theme: "night-blue", setTheme: () => {}, timeFormat: "12h", setTimeFormat: () => {}, language: "en", setLanguage: () => {},
   masjids: bundledMasjids, dataStale: false, dataSource: "bundled", lastDataUpdate: null, offline: false,
 });
 
@@ -34,7 +34,7 @@ const endpoint = "/api/timetable";
 export function PreferencesProvider({ children }: { children: React.ReactNode }) {
   const [theme, setTheme] = useState<Theme>("night-blue");
   const [timeFormat, setTimeFormat] = useState<TimeFormat>("12h");
-  const [language, setLanguage] = useState<Language>("ta");
+  const [language, setLanguage] = useState<Language>("en");
   const [masjids, setMasjids] = useState(bundledMasjids);
   const [dataStale, setDataStale] = useState(false);
   const [dataSource, setDataSource] = useState<DataSource>("bundled");
@@ -47,7 +47,7 @@ export function PreferencesProvider({ children }: { children: React.ReactNode })
     const savedTheme = localStorage.getItem("masjid-theme");
     setTheme(isTheme(savedTheme) ? savedTheme : system);
     setTimeFormat((localStorage.getItem("masjid-time-format") as TimeFormat) || "12h");
-    setLanguage(localStorage.getItem("saffready-language") === "en" ? "en" : "ta");
+    setLanguage(localStorage.getItem("saffready-language") === "ta" ? "ta" : "en");
     setPreferencesLoaded(true);
     setOffline(!navigator.onLine);
     const online = () => setOffline(false);

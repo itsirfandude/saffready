@@ -149,17 +149,17 @@ function saveAdminRecord_(input) {
           const field=th[c],prayer=PRAYERS.find(p=>field.startsWith(p+'_'))||'';
           history.appendRow([m.id,prayer,field,prior[c]||'',tvals[c]||'',now,editor,'Admin panel edit']);
         }
-        if(timingVerified){tvals[27]=now.toISOString();tvals[28]=editor;ts.getRange(ti+1,28,1,2).setNumberFormat('@');}
         ts.getRange(ti+1,1,1,th.length).setValues([tvals]);
+        if(timingVerified)setTimingMetadata_(ts,ti+1,now.toISOString(),editor);
         formatPrayerTimeCells_(ts,ti+1,th);
       } else {
-        tvals[27]=now.toISOString();tvals[28]=editor;ts.appendRow(tvals);
-        ts.getRange(ts.getLastRow(),28,1,2).setNumberFormat('@');
+        ts.appendRow(tvals);
+        setTimingMetadata_(ts,ts.getLastRow(),now.toISOString(),editor);
         formatPrayerTimeCells_(ts,ts.getLastRow(),th);
       }
       if(verified.length||timingVerified)history.appendRow([m.id,'','verification',existing[10]||'',Utilities.formatDate(now,'Asia/Kolkata','yyyy-MM-dd'),now,editor,'Admin panel save']);
     } else {
-      ms.appendRow(mvals);tvals[27]=now.toISOString();tvals[28]=editor;ts.appendRow(tvals);ts.getRange(ts.getLastRow(),28,1,2).setNumberFormat('@');formatPrayerTimeCells_(ts,ts.getLastRow(),th);
+      ms.appendRow(mvals);ts.appendRow(tvals);setTimingMetadata_(ts,ts.getLastRow(),now.toISOString(),editor);formatPrayerTimeCells_(ts,ts.getLastRow(),th);
     }
     const settings=ss.getSheetByName(TABS.settings),sv=settings.getDataRange().getDisplayValues();
     const vi=sv.findIndex(r=>r[0]==='data_version'),pi=sv.findIndex(r=>r[0]==='last_published_at');
@@ -262,7 +262,13 @@ function buildDataset_() {
   const settings = rows_(ss.getSheetByName(TABS.settings));
   const setting = Object.fromEntries(settings.map(r => [String(r.key), String(r.value || '')]));
   const mRows = rows_(ss.getSheetByName(TABS.masjids));
-  const tRows = rows_(ss.getSheetByName(TABS.timings));
+  const timingSheet=ss.getSheetByName(TABS.timings), tRows = rows_(timingSheet);
+  const rawTimingRows=timingSheet.getDataRange().getValues ? timingSheet.getDataRange().getValues() : null;
+  const updatedAtIndex=REQUIRED['Prayer Timings'].indexOf('updated_at'), updatedAtById=new Map();
+  if(rawTimingRows)for(let index=1;index<rawTimingRows.length;index++){
+    const row=rawTimingRows[index], rowId=String(row[0]||'').trim();
+    if(rowId)updatedAtById.set(rowId,canonicalTimestamp_(row[updatedAtIndex]));
+  }
   if (!mRows.length || !tRows.length) throw new Error('Required rows are missing. Empty cells never delete existing records; fill every required field before publishing.');
   const activeRows=mRows.filter(r=>String(r.active).toLowerCase()!=='false');
   const allIds=new Set(mRows.map(r=>String(r.id)));
@@ -321,13 +327,23 @@ function buildDataset_() {
     });
     const lat = m.latitude === '' ? null : Number(m.latitude), lng = m.longitude === '' ? null : Number(m.longitude);
     if ((lat === null) !== (lng === null) || (lat !== null && (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat)>90 || Math.abs(lng)>180))) throw new Error('Invalid coordinate pair for ' + m.id);
-    return { id:String(m.id), name_en:String(m.name_en), name_ta:m.name_ta || null, mapsName:m.maps_name || null, affiliation:m.affiliation || null, locality:m.locality || null, address_ta:m.address || null, lat,lng,mapsUrl:m.maps_url || null, active:true, observedOn:m.observed_on || null, source:m.source || 'noticeboard_photo', notes:m.notes || null, timingPattern:pattern, updatedAt:t.updated_at || null, updatedBy:t.updated_by || null, prayers };
+    const updatedAt=updatedAtById.has(String(m.id))?updatedAtById.get(String(m.id)):canonicalTimestamp_(t.updated_at);
+    return { id:String(m.id), name_en:String(m.name_en), name_ta:m.name_ta || null, mapsName:m.maps_name || null, affiliation:m.affiliation || null, locality:m.locality || null, address_ta:m.address || null, lat,lng,mapsUrl:m.maps_url || null, active:true, observedOn:m.observed_on || null, source:m.source || 'noticeboard_photo', notes:m.notes || null, timingPattern:pattern, updatedAt, updatedBy:t.updated_by || null, prayers };
   });
   if (masjids.length !== activeRows.length) throw new Error('Dataset record count mismatch.');
   warnings.forEach(w=>console.warn('Saff publisher warning: '+w));
   return { version:setting.data_version || '1', publishedAt:setting.last_published_at || new Date().toISOString(), timezone:setting.timezone || 'Asia/Kolkata', masjids, validationWarnings:warnings };
 }
 function requiredTime_(value, label, field) { const v=String(value || '').trim(); if (!TIME.test(v)) invalidValue_(label,field||'time',v,'a required 24-hour HH:mm time'); return v; }
+function canonicalTimestamp_(value) {
+  if(value instanceof Date)return isNaN(value.getTime())?null:value.toISOString();
+  if(typeof value==='number'&&isFinite(value))return new Date(Math.round((value-25569)*86400000)).toISOString();
+  const text=String(value||'').trim();if(!text)return null;
+  const parsed=new Date(text);return isNaN(parsed.getTime())?null:parsed.toISOString();
+}
+function setTimingMetadata_(sheet,row,timestamp,editor) {
+  const metadata=sheet.getRange(row,28,1,2);metadata.setNumberFormat('@');metadata.setValues([[timestamp,editor]]);
+}
 function invalidValue_(label,field,value,expected){throw new Error('Invalid timetable value for '+label+', field '+field+', value "'+String(value)+'"; expected '+expected+'.');}
 function minutes_(value){const parts=String(value).split(':').map(Number);return parts[0]*60+parts[1];}
 function timeDelta_(a,b){const delta=minutes_(a)-minutes_(b);return Math.sign(delta)*Math.min(Math.abs(delta),1440-Math.abs(delta));}
@@ -374,17 +390,13 @@ function recordTimingHistory(e) {
         const prayer=PRAYERS.find(p=>field.startsWith(p+'_')) || '';
         history.appendRow([id,prayer,field,oldValue,newValue,now,editor,'Mobile sheet edit']);
         // Column indices 28 and 29 are the publisher's updated_at/updated_by metadata.
-        sheet.getRange(rowIndex,28,1,2).setNumberFormat('@');
-        sheet.getRange(rowIndex,28).setValue(now.toISOString());
-        sheet.getRange(rowIndex,29).setValue(editor);
+        setTimingMetadata_(sheet,rowIndex,now.toISOString(),editor);
       }
       if(tab===TABS.timings && !singleCell && touchesVerifiedField) {
         // Apps Script omits the prior values for a pasted range. Keep the
         // modification timestamp current, but this bulk path cannot prove a
         // delta or produce per-cell before/after history.
-        sheet.getRange(rowIndex,28,1,2).setNumberFormat('@');
-        sheet.getRange(rowIndex,28).setValue(now.toISOString());
-        sheet.getRange(rowIndex,29).setValue(editor);
+        setTimingMetadata_(sheet,rowIndex,now.toISOString(),editor);
       }
       if(verifiedChange) {
         const masjids=ss.getSheetByName(TABS.masjids), values=masjids.getDataRange().getDisplayValues();
