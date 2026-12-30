@@ -158,3 +158,5 @@
   .admin-shell .admin-record-actions { grid-template-columns:minmax(0,1fr); }
   .admin-shell .admin-record-actions button { min-height:46px; }
 }
+.admin-shell { color-scheme:light; }
+[data-theme="dark"] .admin-shell,[data-theme="night-blue"] .admin-shell,[data-theme="emerald"] .admin-shell,[data-theme="contrast"] .admin-shell { color-scheme:dark; }

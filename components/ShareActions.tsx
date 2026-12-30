@@ -45,7 +45,23 @@ function fitText(context: CanvasRenderingContext2D, text: string, maxWidth: numb
   return `${value}…`;
 }
 
-function drawMasjidTimetable(masjid: Masjid, language: "en" | "ta", timeFormat: TimeFormat, link: string) {
+type SharePalette = { bg: string; card: string; raised: string; text: string; muted: string; accent: string; border: string };
+
+function getSharePalette(): SharePalette {
+  const styles = getComputedStyle(document.documentElement);
+  const read = (name: string, fallback: string) => styles.getPropertyValue(name).trim() || fallback;
+  return {
+    bg: read("--bg", "#000000"),
+    card: read("--bg-card", "#0b0905"),
+    raised: read("--bg-raised", "#100d07"),
+    text: read("--text", "#e1ad34"),
+    muted: read("--text-muted", "#b49558"),
+    accent: read("--accent", "#e2ad36"),
+    border: read("--border", "rgba(206, 158, 49, .18)"),
+  };
+}
+
+function drawMasjidTimetable(masjid: Masjid, language: "en" | "ta", timeFormat: TimeFormat, link: string, palette: SharePalette) {
   const rows = masjid.prayers;
   const detailLines: string[] = [
     masjid.locality || (language === "ta" ? "மஸ்ஜித் தொழுகை நேரங்கள்" : "Masjid prayer timetable"),
@@ -80,27 +96,27 @@ function drawMasjidTimetable(masjid: Masjid, language: "en" | "ta", timeFormat: 
   const context = canvas.getContext("2d");
   if (!context) throw new Error("Image rendering is unavailable");
 
-  context.fillStyle = "#000000";
+  context.fillStyle = palette.bg;
   context.fillRect(0, 0, canvas.width, canvas.height);
-  context.fillStyle = "#e2ad36";
+  context.fillStyle = palette.accent;
   context.font = "700 48px Arial, sans-serif";
   context.fillText("Saff · Salah Times", 64, 88);
-  context.fillStyle = "#b99a59";
+  context.fillStyle = palette.muted;
   context.font = "25px Arial, sans-serif";
   context.fillText(fitText(context, masjidIdentityLabel(masjid, language), 940), 68, 132);
 
   const title = masjidName(masjid, language);
-  context.fillStyle = "#0d0b07";
-  context.strokeStyle = "#30250f";
+  context.fillStyle = palette.card;
+  context.strokeStyle = palette.border;
   context.lineWidth = 2;
   context.beginPath();
   context.roundRect(48, 164, 984, detailBlockHeight, 24);
   context.fill();
   context.stroke();
-  context.fillStyle = "#e2ad36";
+  context.fillStyle = palette.text;
   context.font = language === "ta" ? "700 38px 'Noto Sans Tamil', Arial, sans-serif" : "700 42px Arial, sans-serif";
   context.fillText(fitText(context, title, 900), 80, 224);
-  context.fillStyle = "#b99a59";
+  context.fillStyle = palette.muted;
   context.font = "25px Arial, sans-serif";
   if (secondaryName) {
     context.fillText(fitText(context, secondaryName, 900), 82, 270);
@@ -110,13 +126,13 @@ function drawMasjidTimetable(masjid: Masjid, language: "en" | "ta", timeFormat: 
   }
   detailLines.slice(1).forEach((line, index) => context.fillText(fitText(context, line, 900), 82, (secondaryName ? 342 : 306) + index * 36));
 
-  context.fillStyle = "#171208";
-  context.strokeStyle = "#30250f";
+  context.fillStyle = palette.raised;
+  context.strokeStyle = palette.border;
   context.beginPath();
   context.roundRect(48, tableTop, 984, 62, 16);
   context.fill();
   context.stroke();
-  context.fillStyle = "#b99a59";
+  context.fillStyle = palette.muted;
   context.font = "600 26px Arial, sans-serif";
   context.fillText(language === "ta" ? "தொழுகை" : "Prayer", 80, tableTop + 40);
   context.textAlign = "right";
@@ -126,27 +142,29 @@ function drawMasjidTimetable(masjid: Masjid, language: "en" | "ta", timeFormat: 
 
   rows.forEach((record, index) => {
     const y = tableTop + 72 + index * 132;
-    context.fillStyle = "#0a0906";
-    context.strokeStyle = "#241c0d";
+    context.fillStyle = palette.card;
+    context.strokeStyle = palette.border;
     context.beginPath();
     context.roundRect(48, y, 984, 112, 20);
     context.fill();
     context.stroke();
-    context.fillStyle = "#d9a52e";
+    context.fillStyle = palette.text;
     context.font = language === "ta" ? "600 30px 'Noto Sans Tamil', Arial, sans-serif" : "600 32px Arial, sans-serif";
     const prayerLabel = `${language === "ta" ? PRAYER_TA[record.prayer] : PRAYER_EN[record.prayer]}${record.fixed ? "  ●" : ""}`;
     context.fillText(fitText(context, prayerLabel, 420), 82, y + 66);
     context.textAlign = "right";
     context.font = "700 38px Arial, sans-serif";
+    context.fillStyle = palette.text;
     context.fillText(formatTime(record.adhan, timeFormat), 690, y + 66);
+    context.fillStyle = palette.accent;
     context.fillText(formatIqamahValue(record.iqamah, record.adhan, language, timeFormat), 996, y + 66);
     if (isImmediateIqamah(record.iqamah)) {
-      context.fillStyle = "#b99a59";
+      context.fillStyle = palette.muted;
       context.font = "20px Arial, sans-serif";
       context.fillText(formatImmediateIqamahLabel(language), 996, y + 96);
     }
     if (record.fixed) {
-      context.fillStyle = "#b99a59";
+      context.fillStyle = palette.muted;
       context.font = "21px Arial, sans-serif";
       context.fillText(language === "ta" ? "உறுதிப்படுத்தப்பட்ட நேரம்" : "Confirmed fixed timing", 690, y + 96);
     }
@@ -155,7 +173,7 @@ function drawMasjidTimetable(masjid: Masjid, language: "en" | "ta", timeFormat: 
 
   const hasConfirmedFixedPrayer = rows.some((record) => record.fixed === true);
   const footerY = canvas.height - 38;
-  context.fillStyle = "#b99a59";
+  context.fillStyle = palette.muted;
   context.font = "22px Arial, sans-serif";
   if (hasConfirmedFixedPrayer) {
     context.fillText(fitText(context, copy("fixedTimingsDisclaimer", language), 940), 64, canvas.height - 78);
@@ -189,7 +207,7 @@ export function ShareMasjidButton({ masjid, timeFormat, language, className = ""
     setCopiedLink(false);
     setSharedUrl(url);
     try {
-      const canvas = drawMasjidTimetable(masjid, language, timeFormat, url);
+      const canvas = drawMasjidTimetable(masjid, language, timeFormat, url, getSharePalette());
       const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob((file) => file ? resolve(file) : reject(new Error("Could not create timetable image")), "image/png"));
       const file = new File([blob], `${masjid.id}-salah-times.png`, { type: "image/png" });
       const text = `${masjidName(masjid, language)} · Salah times\n${url}`;
